@@ -151,7 +151,7 @@ small { font-size: 0.82rem; }
 .icon-btn:hover { border-color: var(--accent); }
 
 /* desktop tab strip in header (pad + laptop) */
-.tabs { display: none; gap: 4px; margin-left: 8px; }
+.tabs { display: inline-flex; gap: 4px; margin-left: 8px; }
 .tabs a {
   padding: 9px 13px;
   border-radius: 10px;
@@ -541,7 +541,7 @@ small { font-size: 0.82rem; }
   .brand-logo { height: 44px; max-width: 240px; }
   .brand-fallback { height: 44px; width: 44px; }
   .tabs { display: flex; }
-  .tabbar { display: none; }
+  .tabbar { display: inline-flex; }
   .container { max-width: 1024px; padding: 26px 24px 60px; }
   .ai-grid { grid-template-columns: repeat(3, 1fr); }
   .toast { bottom: 28px; }
@@ -581,7 +581,7 @@ small { font-size: 0.82rem; }
   right: 24px;
   bottom: 24px;
   z-index: 60;
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: var(--tap);
@@ -690,7 +690,7 @@ small { font-size: 0.82rem; }
 }
 @media (min-width: 768px) {
   .radio-fab { display: inline-flex; }
-  .radio-trigger { display: none; }
+  .radio-trigger { display: inline-flex; }
 }
 
 /* ============================================================
@@ -724,4 +724,15 @@ small { font-size: 0.82rem; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
+}
+
+/* Ensure Focus Radio button is visible on mobile and narrow windows */
+.radio-fab {
+  display: inline-flex !important;
+}
+@media (max-width: 767px) {
+  .radio-fab {
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
 }
