@@ -55,6 +55,12 @@ export default function FocusRadio() {
   }, [online]);
 
   const loadStations = useCallback(async (key: PresetKey): Promise<Station[]> => {
+    if (key === "classical") {
+      return [
+        { name: "Radio Swiss Classic", url: "https://stream.srg-ssr.ch/srgssr/rsc_de/mp3/128" },
+        { name: "Radio Swiss Classic (alt)", url: "https://stream.srg-ssr.ch/srgssr/rsc_fr/mp3/128" }
+      ];
+    }
     if (cache.current[key]) return cache.current[key];
     const presetDef = PRESETS.find((p) => p.key === key);
     if (!presetDef) return [];
@@ -65,11 +71,11 @@ export default function FocusRadio() {
       const res = await fetch(API(presetDef.tag), { headers: { accept: 'application/json' } });
       if (!res.ok) throw new Error(`Radio Browser returned ${res.status}`);
 
-      const raw = (await res.json()) as { name?: string; url_resolved?: string }[];
+      const raw = (await res.json()) as { name?: string; url?: string }[];
       const list: Station[] = (Array.isArray(raw) ? raw : [])
-        .filter((s) => typeof s.url_resolved === 'string' && s.url_resolved.startsWith('https://'))
+        .filter((s) => typeof s.url === 'string' && s.url.startsWith('https://'))
         .slice(0, 5)
-        .map((s) => ({ name: (s.name ?? 'Station').trim(), url: s.url_resolved as string }));
+        .map((s) => ({ name: (s.name ?? 'Station').trim(), url: s.url as string }));
 
       if (list.length === 0) throw new Error('No HTTPS stream available right now');
 
