@@ -27,20 +27,119 @@ const slug = (text) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'topic';
 
-function buildPrompt(query) {
-  return `You are PAULIE AI. Answer the user's query with exactly three concise lines.
 
-Rules:
-- Line 1: a clear core definition.
-- Line 2: how it works, or why it matters.
-- Line 3: a practical or interview example.
-- Each line must be one sentence, under 30 words, plain language, no preamble.
-- Then exactly three "Know 3 More" insights: a short title and a one-sentence description each.
-  They must be genuinely related and help the reader discover something new.
-- Then "read_more": 80-140 words of deeper explanation with concrete detail.
-- Never invent statistics, studies, quotes or citations. If something is uncertain, say so.
-- For health or veterinary topics, keep it educational: no diagnosis, no medicine names, no dosages.
+async function getWeatherContext(query) {
+  const lower = query.toLowerCase();
+  if (!/(weather|temperature|temp|forecast|rain|climate|hot|cold|degrees|report)/.test(lower)) return "";
+  const match = query.match(/\b(?:in|at|for|of)\s+([a-zA-Z\s]{2,40})/i);
+  const place = (match ? match[1] : query)
+    .replace(/\b(weather|temperature|temperatures|temp|forecast|forecasterd|report|reports|live|current|conditions|today|tomorrow|now|next|three|3|days|in|at|for|of|the)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!place) return "";
+  try {
+    const geo = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=" + encodeURIComponent(place))).json();
+    const loc = geo?.results?.[0];
+    if (!loc) return "";
+    const w = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + loc.latitude + "&longitude=" + loc.longitude + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3")).json();
+    const cur = w?.current ? ("Current: " + w.current.temperature_2m + "C, Humidity " + w.current.relative_humidity_2m + "%, Wind " + w.current.wind_speed_10m + " km/h\n") : "";
+    const lines = (w?.daily?.time || []).map((d, i) => d + ": High " + w.daily.temperature_2m_max[i] + "C, Low " + w.daily.temperature_2m_min[i] + "C, Rain " + (w.daily.precipitation_probability_max?.[i] ?? 0) + "%");
+    return "\nLIVE WEATHER DATA for " + loc.name + ", " + (loc.country || "") + " (use ONLY these exact numbers, do not invent temperatures):\n" + cur + lines.join("\n") + "\n";
+  } catch { return ""; }
+}
 
+async function getLiveContext(query, env) {
+  const today = new Date().toLocaleDateString("en-IN", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric"
+  });
+  let serperBlock = "";
+  if (env && env.SERPER_API_KEY) {
+    try {
+      const r = await fetch("https://google.serper.dev/search", {
+        method: "POST",
+        headers: {
+          "X-API-KEY": env.SERPER_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ q: query, num: 6 })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const parts = [];
+        if (d.answerBox && (d.answerBox.answer || d.answerBox.snippet)) {
+          parts.push("AnswerBox: " + (d.answerBox.answer || d.answerBox.snippet));
+        }
+        if (Array.isArray(d.organic)) {
+          for (const item of d.organic.slice(0, 6)) {
+            parts.push(`- ${item.title}: ${item.snippet || ""} (${item.date || "live"})`);
+          }
+        }
+        if (parts.length) {
+          serperBlock = `TODAY IS ${today}. Use ONLY these live Google Search results for current facts, fixtures, scores, news, and prices:\n` + parts.join("\n") + "\n\n";
+        }
+      }
+    } catch (_) {}
+  }
+  const weather = await getWeatherContext(query);
+  if (weather) return weather;
+
+  const chunks = [];
+  if (serperBlock) chunks.push(serperBlock);
+  const encoded = encodeURIComponent(query.trim());
+
+  // 1. DuckDuckGo Instant Answer API (free, no key)
+  try {
+    const ddgRes = await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded);
+    if (ddgRes.ok) {
+      const ddg = await ddgRes.json();
+      if (ddg.AbstractText) {
+        chunks.push("DuckDuckGo Summary (" + (ddg.AbstractSource || "web") + "): " + ddg.AbstractText);
+      } else if (ddg.Answer) {
+        chunks.push("DuckDuckGo Answer: " + ddg.Answer);
+      } else if (Array.isArray(ddg.RelatedTopics) && ddg.RelatedTopics[0]?.Text) {
+        chunks.push("DuckDuckGo Info: " + ddg.RelatedTopics[0].Text);
+      }
+    }
+  } catch {}
+
+  // 2. Wikipedia REST Summary API (free, no key)
+  try {
+    const wikiTitle = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
+    const wRes = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + wikiTitle, {
+      headers: { "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
+    });
+    if (wRes.ok) {
+      const w = await wRes.json();
+      if (w.extract && w.type !== "disambiguation") {
+        chunks.push("Wikipedia (" + w.title + "): " + w.extract);
+      }
+    }
+  } catch {}
+
+  if (!chunks.length) return "";
+  return "\nLIVE SEARCH CONTEXT (use these facts directly to answer the query; do not invent details):\n" + chunks.join("\n") + "\n";
+}
+
+function buildPrompt(query, extraContext = "") {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  return `TODAY IS ${todayStr}.
+You are Paulie AI, a fast reasoning search engine covering news, current affairs, finance, sports, movies, tech, and general knowledge.
+
+Before filling the JSON, THINK step by step silently:
+1. Identify the DOMAIN (news, current affairs, finance/markets, sports, movies/entertainment, tech, history, etc.).
+2. Identify the TEMPORAL INTENT of the query:
+   - PAST ("who won", "last", "history", "released", "earnings last quarter"): return verified historical/completed facts with exact dates.
+   - PRESENT ("current", "latest", "today", "now", "price", "rate", "in theatres", "standings"): return the latest confirmed status as of ${todayStr}.
+   - FUTURE ("next", "upcoming", "schedule", "release date", "when is", "forecast"): return ONLY events strictly AFTER ${todayStr}.
+3. Audit every snippet date against ${todayStr}:
+   - Treat undated dates (e.g., "3 October") as ${todayStr.slice(0, 4)} unless a later year is explicitly stated.
+   - For finance, news, and current affairs, ignore stale headlines when newer facts apply, and never present past figures or completed events as current or upcoming.
+   - If no future event is confirmed yet, say so clearly and briefly summarize the most recent completed event instead.
+
+Output rules:
+- Give a direct, precise 3-line answer immediately. No textbook filler or generic definitions.
+- If LIVE WEATHER DATA is provided below, put Day 1, Day 2, and Day 3 forecasts directly in the 3 answer_lines using exact numbers.
+- Return valid JSON matching the schema: title, category, answer_lines (exactly 3 crisp factual lines), know_more (3 short follow-up facts), read_more (1 short paragraph).` + extraContext + `
 User query: "${query}"`;
 }
 
@@ -110,10 +209,10 @@ export async function onRequestPost(context) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const payload = {
-    contents: [{ role: 'user', parts: [{ text: buildPrompt(query) }] }],
+    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env)) }] }],
     generationConfig: {
       temperature: 0.4,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA
     },
@@ -137,6 +236,20 @@ export async function onRequestPost(context) {
     });
   } catch (err) {
     return json({ error: 'upstream_unreachable', message: String(err) }, 502);
+  }
+
+  if (!upstream.ok && (upstream.status === 503 || upstream.status === 429)) {
+    await new Promise((r) => setTimeout(r, 1200));
+    try {
+      upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (_) {}
   }
 
   if (!upstream.ok) {
@@ -176,9 +289,9 @@ export async function onRequestPost(context) {
 
   let parsed;
   try {
-    parsed = JSON.parse(text);
+    const cleaned = text.replace(/^```(?:json)?s*/i, "").replace(/s*```$/, "").trim(); const start = cleaned.indexOf("{"); const end = cleaned.lastIndexOf("}"); parsed = JSON.parse(start !== -1 && end !== -1 ? cleaned.slice(start, end + 1) : cleaned);
   } catch {
-    return json({ error: 'unparsable_answer', message: 'Gemini did not return valid JSON.' }, 502);
+    return json({ error: 'unparsable_answer', message: 'Gemini did not return valid JSON.', raw: text.slice(0, 500) }, 502);
   }
 
   const lines = Array.isArray(parsed.answer_lines) ? parsed.answer_lines.filter(Boolean) : [];
