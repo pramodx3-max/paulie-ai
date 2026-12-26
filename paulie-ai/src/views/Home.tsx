@@ -55,6 +55,16 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
       let matchedId: string | null = null;
 
       try {
+        /* 0. Detect image generation intent and route straight to ✨ Images */
+        const qClean = (typeof query === "string" ? query : "").trim();
+        const imgMatch = qClean.match(/(?:create|generate|make|draw|show|give me|can i create|can you create)\s+(?:an?\s+)?(?:image|picture|photo|drawing|illustration|art)\s+(?:of\s+)?(.+)/i);
+        if (imgMatch && imgMatch[1]) {
+          const imgPrompt = imgMatch[1].trim();
+          window.location.hash = `#/generate-image?prompt=${encodeURIComponent(imgPrompt)}`;
+          setBusy(false);
+          return;
+        }
+
         /* 1. Online: always fetch fresh live answer from /api/search first */
         if (navigator.onLine) {
           const result = await fetchGeminiTopic(q);
