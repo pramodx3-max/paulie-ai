@@ -13,8 +13,8 @@ export default function GenerateImage() {
     if (!trimmed) return;
     setIsLoading(true);
     setImageUrl(null);
-    const fullPrompt = `${trimmed}, ${s}`;
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=768&height=512&nologo=true&seed=${Date.now()}`;
+    const clean=p.replace(/^(an?\s+)?(image|picture|photo|drawing|illustration)\s+(of\s+)?(an?\s+)?/i,"").trim();const fullPrompt=`${clean}, ${s}`;
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?model=flux&width=768&height=512&nologo=true&enhance=true&seed=${Date.now()}`;
     setImageUrl(url);
     setIsLoading(false);
   };
