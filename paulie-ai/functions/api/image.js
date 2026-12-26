@@ -1,11 +1,11 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  if (!env.HF_TOKEN) {
-    return new Response(JSON.stringify({ error: "Missing HF_TOKEN secret" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" }
-    });
+  if (!env.AI) {
+    return new Response(
+      JSON.stringify({ error: "Workers AI binding (AI) is not configured yet in Cloudflare Pages." }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
   }
 
   let body;
@@ -19,6 +19,8 @@ export async function onRequestPost(context) {
   }
 
   const prompt = (body?.prompt || "").trim();
+  const imageBase64 = body?.image || null;
+
   if (!prompt) {
     return new Response(JSON.stringify({ error: "Prompt is required" }), {
       status: 400,
@@ -26,32 +28,54 @@ export async function onRequestPost(context) {
     });
   }
 
-  const hfRes = await fetch(
-    "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.HF_TOKEN}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ inputs: prompt })
-    }
-  );
+  try {
+    // Mode 1: Image-to-Image (when the user uploads a photo)
+    if (imageBase64) {
+      const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+      const binaryString = atob(cleanBase64);
+      const imageBytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        imageBytes[i] = binaryString.charCodeAt(i);
+      }
 
-  if (!hfRes.ok) {
-    const errText = await hfRes.text();
-    return new Response(JSON.stringify({ error: errText }), {
-      status: hfRes.status,
-      headers: { "Content-Type": "application/json" }
+      const result = await env.AI.run("@cf/runwayml/stable-diffusion-v1-5-img2img", {
+        prompt,
+        image: Array.from(imageBytes),
+        strength: 0.65,
+        guidance: 7.5
+      });
+
+      return new Response(result, {
+        status: 200,
+        headers: { "Content-Type": "image/png", "Cache-Control": "no-store" }
+      });
+    }
+
+    // Mode 2: Text-to-Image (default)
+    const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt
     });
-  }
 
-  const imageBuffer = await hfRes.arrayBuffer();
-  return new Response(imageBuffer, {
-    status: 200,
-    headers: {
-      "Content-Type": hfRes.headers.get("content-type") || "image/jpeg",
-      "Cache-Control": "no-store"
+    if (result && result.image) {
+      const binaryString = atob(result.image);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return new Response(bytes, {
+        status: 200,
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
+      });
     }
-  });
+
+    return new Response(result, {
+      status: 200,
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
+    });
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ error: err?.message || "Image generation failed" }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
 }

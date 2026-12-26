@@ -1,15 +1,42 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const STYLES = ["Realistic photo", "Digital illustration", "Watercolor painting", "Minimalist vector", "Pencil sketch"];
 
 export default function GenerateImage() {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState(STYLES[0]);
+  const [sourceImage, setSourceImage] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const generateWith = async (p: string, s: string) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      const size = 512;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, size, size);
+        setSourceImage(canvas.toDataURL("image/jpeg", 0.85));
+      }
+      URL.revokeObjectURL(objectUrl);
+    };
+    img.src = objectUrl;
+  };
+
+  const clearSourceImage = () => {
+    setSourceImage(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const generateWith = async (p: string, s: string, imgData?: string | null) => {
     const clean = p.replace(/^(an?\s+)?(image|picture|photo|drawing|illustration)\s+(of\s+)?(an?\s+)?/i, "").trim();
     if (!clean) return;
     setIsLoading(true);
@@ -24,7 +51,10 @@ export default function GenerateImage() {
       const res = await fetch("/api/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: fullPrompt })
+        body: JSON.stringify({
+          prompt: fullPrompt,
+          image: imgData || undefined
+        })
       });
 
       if (!res.ok) {
@@ -49,19 +79,19 @@ export default function GenerateImage() {
       const urlPrompt = params.get("prompt");
       if (urlPrompt) {
         setPrompt(urlPrompt);
-        generateWith(urlPrompt, style);
+        generateWith(urlPrompt, style, null);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleGenerate = () => generateWith(prompt, style);
+  const handleGenerate = () => generateWith(prompt, style, sourceImage);
 
   return (
     <div style={{ maxWidth: "760px", margin: "0 auto", padding: "24px 16px" }}>
       <h1 style={{ fontSize: "24px", fontWeight: 700, marginBottom: "4px" }}>Generate Images</h1>
       <p style={{ color: "#666", fontSize: "14px", marginBottom: "16px" }}>
-        Create visual art, illustrations, and concept graphics with Paulie AI
+        Create visual art from text or upload a photo to restyle it with Paulie AI
       </p>
 
       <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
@@ -70,7 +100,7 @@ export default function GenerateImage() {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-          placeholder="Describe the image you want (e.g. ant fighting with cockroach)"
+          placeholder={sourceImage ? "Describe how to restyle your photo..." : "Describe the image you want..."}
           style={{ flex: 1, minWidth: "220px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #ccc", fontSize: "15px" }}
         />
         <select
@@ -89,6 +119,49 @@ export default function GenerateImage() {
         >
           {isLoading ? "Generating..." : "Generate"}
         </button>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          id="source-image-upload"
+          style={{ display: "none" }}
+        />
+        <label
+          htmlFor="source-image-upload"
+          style={{
+            padding: "8px 14px",
+            borderRadius: "8px",
+            border: "1px solid #d1d5db",
+            background: "#f9fafb",
+            color: "#374151",
+            fontSize: "13px",
+            fontWeight: 500,
+            cursor: "pointer"
+          }}
+        >
+          {sourceImage ? "Change Photo" : "Upload Photo (Optional)"}
+        </label>
+
+        {sourceImage && (
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <img
+              src={sourceImage}
+              alt="Uploaded reference"
+              style={{ width: "44px", height: "44px", objectFit: "cover", borderRadius: "6px", border: "1px solid #d1d5db" }}
+            />
+            <button
+              type="button"
+              onClick={clearSourceImage}
+              style={{ background: "none", border: "none", color: "#dc2626", fontSize: "13px", cursor: "pointer" }}
+            >
+              Remove
+            </button>
+          </div>
+        )}
       </div>
 
       {error && (
