@@ -4,6 +4,7 @@ const ITEMS: { name: RouteName; label: string; icon: string; href: string }[] = 
   { name: 'home', label: 'Home', icon: '⌂', href: '#/home' },
   { name: 'library', label: 'Offline', icon: '⤓', href: '#/library' },
   { name: 'saved', label: 'Saved', icon: '★', href: '#/saved' },
+  { name: 'generate-image', label: 'Images', icon: '✨', href: '#/generate-image' },
   { name: 'history', label: 'History', icon: '⟲', href: '#/history' },
   { name: 'settings', label: 'Settings', icon: '⚙', href: '#/settings' }
 ];

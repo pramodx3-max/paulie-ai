@@ -47,6 +47,6 @@ export type RouteName =
   | 'library'
   | 'saved'
   | 'history'
-  | 'settings'
+  | 'settings' | 'generate-image'
   | 'about'
   | 'topic';

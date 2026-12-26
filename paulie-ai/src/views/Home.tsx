@@ -4,7 +4,6 @@ import AnswerCard from '../components/AnswerCard';
 import { POPULAR, STARTERS } from '../data/knowledge';
 import { getTopic, putTopic, searchTopics } from '../lib/db';
 import { fetchGeminiTopic } from '../lib/api';
-import { aiLinks } from '../lib/search';
 import { useStore } from '../lib/store';
 import type { Topic } from '../types';
 
@@ -16,7 +15,7 @@ type Notice =
   | null;
 
 export default function Home({ initialTopicId }: { initialTopicId?: string }) {
-  const { history, online, ready, addHistory, toast } = useStore();
+  const { history, ready, addHistory, toast } = useStore();
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState<Topic | null>(null);
   const [source, setSource] = useState<'library' | 'gemini'>('library');
@@ -56,7 +55,23 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
       let matchedId: string | null = null;
 
       try {
-        /* 1. Local IndexedDB library — always first, works offline */
+        /* 1. Online: always fetch fresh live answer from /api/search first */
+        if (navigator.onLine) {
+          const result = await fetchGeminiTopic(q);
+          if (result.status === 'ok' && result.topic) {
+            await putTopic(result.topic);
+            matchedId = result.topic.id;
+            setTopic(result.topic);
+            setSource('gemini');
+            return;
+          }
+          if (result.status === 'not_configured') {
+            setNotice({ kind: 'noconfig', query: q });
+            return;
+          }
+        }
+
+        /* 2. Offline (or live fallback): check local IndexedDB library */
         const hits = await searchTopics(q);
         if (hits.length > 0) {
           matchedId = hits[0].topic.id;
@@ -65,26 +80,12 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
           return;
         }
 
-        /* 2. Offline and not stored: never invent an answer */
+        /* 3. Offline and not stored: never invent an answer */
         if (!navigator.onLine) {
           setNotice({ kind: 'offline' });
           return;
         }
-
-        /* 3. Online: ask the Pages Function (Gemini), then auto-save locally */
-        const result = await fetchGeminiTopic(q);
-        if (result.status === 'ok' && result.topic) {
-          await putTopic(result.topic);
-          matchedId = result.topic.id;
-          setTopic(result.topic);
-          setSource('gemini');
-        } else if (result.status === 'not_configured') {
-          setNotice({ kind: 'noconfig', query: q });
-        } else if (result.status === 'offline') {
-          setNotice({ kind: 'offline' });
-        } else {
-          setNotice({ kind: 'error', query: q, message: result.message });
-        }
+        setNotice({ kind: 'error', query: q, message: 'Could not reach live search right now. Please try again.' });
       } finally {
         await addHistory(q, matchedId);
         setBusy(false);
@@ -173,32 +174,7 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
             )}
           </div>
 
-          {notice.kind !== 'offline' && (
-            <section className="section">
-              <div className="section-head">
-                <h3>Explore with AI</h3>
-                <span className="tag">optional · needs internet</span>
-              </div>
-              <div className="ai-grid">
-                {aiLinks(notice.query).map((link) => (
-                  <a
-                    key={link.name}
-                    className="ai-link"
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span className="ai-dot" aria-hidden="true" />
-                    <span>
-                      <strong>{link.name}</strong>
-                      <br />
-                      <small style={{ color: 'var(--muted)' }}>{link.note}</small>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </section>
-          )}
+          
         </>
       )}
 

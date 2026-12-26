@@ -25,7 +25,7 @@ export async function fetchGeminiTopic(query: string): Promise<GeminiResult> {
       return { status: 'not_configured', message: data.message };
     }
     if (!res.ok) {
-      return { status: 'error', message: `Request failed (${res.status})` };
+      const errData = await res.json().catch(() => ({})); return { status: 'error', message: errData.message || `Request failed (${res.status})` };
     }
 
     const data = (await res.json()) as { topic?: Topic };
