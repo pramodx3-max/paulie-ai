@@ -25,12 +25,4 @@ export const POPULAR: string[] = [
 
 /** Starter pills under the search bar. */
 export const STARTERS: { label: string; queries: string[] }[] = [
-  {
-    label: 'Interview Prep',
-    queries: ['REST APIs', 'STAR Method', 'Microservices', 'Tell Me About Yourself']
-  },
-  {
-    label: 'Tech',
-    queries: ['Cloud Computing', 'Java Spring Boot', 'Docker', 'Git & Version Control']
-  }
 ];

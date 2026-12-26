@@ -6,6 +6,7 @@ const TABS: { name: RouteName; label: string; href: string }[] = [
   { name: 'home', label: 'Home', href: '#/home' },
   { name: 'library', label: 'Offline Library', href: '#/library' },
   { name: 'saved', label: 'Saved', href: '#/saved' },
+  { name: 'generate-image', label: 'Images', href: '#/generate-image' },
   { name: 'history', label: 'History', href: '#/history' },
   { name: 'settings', label: 'Settings', href: '#/settings' }
 ];

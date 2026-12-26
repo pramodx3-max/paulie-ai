@@ -192,7 +192,7 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
         <>
           <section className="section">
             <div className="section-head">
-              <h3>Start here</h3>
+              
             </div>
             {STARTERS.map((group) => (
               <div key={group.label} style={{ marginBottom: 12 }}>
