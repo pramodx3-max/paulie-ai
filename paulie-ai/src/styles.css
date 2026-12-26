@@ -777,3 +777,14 @@ small { font-size: 0.82rem; }
     display: none !important;
   }
 }
+
+/* hide-duplicate-bottom-nav */
+@media (min-width: 768px) {
+  body > div > nav:not(header nav),
+  .tab-bar,
+  .tabbar,
+  nav[aria-label*="bottom" i],
+  nav[aria-label*="mobile" i] {
+    display: none !important;
+  }
+}
