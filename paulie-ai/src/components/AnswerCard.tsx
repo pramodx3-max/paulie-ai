@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { aiLinks, answerText } from '../lib/search';
+import { answerText } from '../lib/search';
 import { shareAnswerCard } from '../lib/shareCard';
 import { useStore } from '../lib/store';
 import type { Topic } from '../types';
@@ -17,7 +17,7 @@ interface Props {
  *   2. KNOW 3 MORE — exactly 3 clickable insights
  * "Read More" and "Explore with AI" stay collapsed behind a single tap.
  */
-export default function AnswerCard({ topic, query, source, onExplore }: Props) {
+export default function AnswerCard({ topic, source, onExplore }: Props) {
   const { online, isSaved, toggleSave, toast } = useStore();
   const [expanded, setExpanded] = useState(false);
   const [showAI, setShowAI] = useState(false);
@@ -64,9 +64,9 @@ export default function AnswerCard({ topic, query, source, onExplore }: Props) {
         <div className="answer-head">
           <span className="badge">Paulie Answer</span>
           <span className="tag">{topic.c}</span>
-          <span className="tag">
+          <button type="button" className="tag" style={{ cursor: "pointer" }} onClick={() => { window.location.hash = "#/saved"; }}>
             {source === 'gemini' ? 'Gemini · saved offline' : online ? 'Offline library' : 'Offline library'}
-          </span>
+          </button>
         </div>
 
         <h2>{topic.t}</h2>
@@ -142,22 +142,7 @@ export default function AnswerCard({ topic, query, source, onExplore }: Props) {
             {online ? (
               <>
                 <div className="ai-grid">
-                  {aiLinks(query || topic.t).map((link) => (
-                    <a
-                      key={link.name}
-                      className="ai-link"
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <span className="ai-dot" aria-hidden="true" />
-                      <span>
-                        <strong>{link.name}</strong>
-                        <br />
-                        <small style={{ color: 'var(--muted)' }}>{link.note}</small>
-                      </span>
-                    </a>
-                  ))}
+                  
                 </div>
                 <p className="foot-note">
                   These open the official external services in a new tab. PAULIE AI does not fetch or
