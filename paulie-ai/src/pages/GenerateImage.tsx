@@ -7,16 +7,38 @@ export default function GenerateImage() {
   const [style, setStyle] = useState(STYLES[0]);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const generateWith = (p: string, s: string) => {
-    const trimmed = p.trim();
-    if (!trimmed) return;
+  const generateWith = async (p: string, s: string) => {
+    const clean = p.replace(/^(an?\s+)?(image|picture|photo|drawing|illustration)\s+(of\s+)?(an?\s+)?/i, "").trim();
+    if (!clean) return;
     setIsLoading(true);
-    setImageUrl(null);
-    const clean=p.replace(/^(an?\s+)?(image|picture|photo|drawing|illustration)\s+(of\s+)?(an?\s+)?/i,"").trim();const fullPrompt=`${clean}, ${s}`;
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?model=flux&width=768&height=512&nologo=true&enhance=true&seed=${Date.now()}`;
-    setImageUrl(url);
-    setIsLoading(false);
+    setError(null);
+    setImageUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+
+    try {
+      const fullPrompt = `${clean}, ${s}`;
+      const res = await fetch("/api/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: fullPrompt })
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+
+      const blob = await res.blob();
+      setImageUrl(URL.createObjectURL(blob));
+    } catch (err: any) {
+      setError(err?.message || "Failed to generate image");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -48,15 +70,8 @@ export default function GenerateImage() {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-          placeholder="Describe the image you want (e.g. a sleek fountain pen)"
-          style={{
-            flex: 1,
-            minWidth: "220px",
-            padding: "10px 14px",
-            borderRadius: "8px",
-            border: "1px solid #ccc",
-            fontSize: "15px"
-          }}
+          placeholder="Describe the image you want (e.g. ant fighting with cockroach)"
+          style={{ flex: 1, minWidth: "220px", padding: "10px 14px", borderRadius: "8px", border: "1px solid #ccc", fontSize: "15px" }}
         />
         <select
           value={style}
@@ -70,19 +85,17 @@ export default function GenerateImage() {
         <button
           onClick={handleGenerate}
           disabled={isLoading || !prompt.trim()}
-          style={{
-            padding: "10px 18px",
-            borderRadius: "8px",
-            border: "none",
-            background: "#2563eb",
-            color: "#fff",
-            fontWeight: 600,
-            cursor: "pointer"
-          }}
+          style={{ padding: "10px 18px", borderRadius: "8px", border: "none", background: "#2563eb", color: "#fff", fontWeight: 600, cursor: "pointer" }}
         >
           {isLoading ? "Generating..." : "Generate"}
         </button>
       </div>
+
+      {error && (
+        <div style={{ marginTop: "12px", padding: "12px", borderRadius: "8px", background: "#fee2e2", color: "#991b1b", fontSize: "14px" }}>
+          {error}
+        </div>
+      )}
 
       {imageUrl && (
         <div style={{ marginTop: "20px", textAlign: "center" }}>
