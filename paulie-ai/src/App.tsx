@@ -1,3 +1,4 @@
+import GenerateImage from "./pages/GenerateImage";
 
 import { useEffect, useState } from 'react';
 import Header from './components/Header';
@@ -49,7 +50,9 @@ export default function App() {
   }, []);
 
   const view = (() => {
-    switch (name) {
+    switch ((name || "").split("?")[0]) {
+      case 'generate-image':
+        return <GenerateImage />;
       case 'library':
         return <Library />;
       case 'saved':
