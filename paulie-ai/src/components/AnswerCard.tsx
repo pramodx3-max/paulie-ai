@@ -115,7 +115,7 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
         <h3>Know 3 More</h3>
         <div className="k3-list">
           {topic.m.map(([title, description], i) => (
-            <button key={title} className="k3" onClick={() => onExplore(title)}>
+            <button key={title} className="k3" onClick={() => onExplore(`${topic.t} — ${title}`)}>
               <span className="k3-num">{i + 1}</span>
               <span>
                 <strong>{title}</strong>
