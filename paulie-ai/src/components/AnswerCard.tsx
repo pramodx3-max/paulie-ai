@@ -155,6 +155,7 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
                 <strong>{title}</strong>
                 <small>{description}</small>
               </span>
+              <span className="k3-cta">{expandedIdx === i ? 'Hide ▴' : 'Elaborate ▾'}</span>
             </button>
               {expandedIdx === i && (
                 <div className="k3-detail">

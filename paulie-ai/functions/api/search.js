@@ -52,6 +52,28 @@ async function getLiveContext(query, env) {
   const today = new Date().toLocaleDateString("en-IN", {
     weekday: "long", year: "numeric", month: "long", day: "numeric"
   });
+  
+  const mode = (typeof url !== "undefined" ? url.searchParams.get("mode") : new URL(context.request.url).searchParams.get("mode")) || "default";
+  if (mode === "elaborate") {
+    const queryText = (typeof q !== "undefined" ? q : new URL(context.request.url).searchParams.get("q")) || "";
+    const geminiKey = env.GEMINI_API_KEY;
+    const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    const prompt = "Provide a clear, thorough, well-structured explanation about: \"" + queryText + "\". Do NOT restrict yourself to 3 lines. Write 2 to 4 short, readable paragraphs covering how it works, why it matters, concrete examples, and key nuances. Use plain text with blank lines between paragraphs (no markdown headings).";
+    const gRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + geminiKey, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+      })
+    });
+    const gData = await gRes.json();
+    const elaboration = (gData && gData.candidates && gData.candidates[0] && gData.candidates[0].content && gData.candidates[0].content.parts && gData.candidates[0].content.parts[0] && gData.candidates[0].content.parts[0].text || "").trim();
+    return new Response(JSON.stringify({ elaboration, summary: elaboration, answer: elaboration }), {
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
   let serperBlock = "";
   if (env && env.SERPER_API_KEY) {
     try {
