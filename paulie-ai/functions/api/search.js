@@ -53,9 +53,8 @@ async function getLiveContext(query, env) {
     weekday: "long", year: "numeric", month: "long", day: "numeric"
   });
   
-  const mode = (typeof url !== "undefined" ? url.searchParams.get("mode") : new URL(context.request.url).searchParams.get("mode")) || "default";
-  if (mode === "elaborate") {
-    const queryText = (typeof q !== "undefined" ? q : new URL(context.request.url).searchParams.get("q")) || "";
+  if (typeof mode !== "undefined" && mode === "elaborate" || (typeof body !== "undefined" && body && body.mode === "elaborate")) {
+    const queryText = (typeof q !== "undefined" ? q : (typeof body !== "undefined" && body && body.q) || "");
     const geminiKey = env.GEMINI_API_KEY;
     const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const prompt = "Provide a clear, thorough, well-structured explanation about: \"" + queryText + "\". Do NOT restrict yourself to 3 lines. Write 2 to 4 short, readable paragraphs covering how it works, why it matters, concrete examples, and key nuances. Use plain text with blank lines between paragraphs (no markdown headings).";
@@ -68,7 +67,7 @@ async function getLiveContext(query, env) {
       })
     });
     const gData = await gRes.json();
-    const elaboration = (gData && gData.candidates && gData.candidates[0] && gData.candidates[0].content && gData.candidates[0].content.parts && gData.candidates[0].content.parts[0] && gData.candidates[0].content.parts[0].text || "").trim();
+    const elaboration = (gData?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
     return new Response(JSON.stringify({ elaboration, summary: elaboration, answer: elaboration }), {
       headers: { "Content-Type": "application/json" }
     });

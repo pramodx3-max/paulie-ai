@@ -788,3 +788,21 @@ small { font-size: 0.82rem; }
     display: none !important;
   }
 }
+
+
+
+
+
+
+
+/* Paulie AI Background: Ocean Breeze */
+html, body {
+  min-height: 100vh;
+  background:
+    radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.35) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(52, 211, 153, 0.25) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(251, 191, 36, 0.2) 0px, transparent 50%),
+    #f5f7fb !important;
+  background-attachment: fixed !important;
+}
+/* End Paulie AI Background */
