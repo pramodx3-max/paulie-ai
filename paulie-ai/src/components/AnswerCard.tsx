@@ -21,6 +21,39 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
   const { online, isSaved, toggleSave, toast } = useStore();
   const [expanded, setExpanded] = useState(false);
   const [showAI, setShowAI] = useState(false);
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
+  const [loadingIdx, setLoadingIdx] = useState<number | null>(null);
+  const [detailMap, setDetailMap] = useState<Record<number, string>>({});
+
+  const handleKnowMoreClick = async (i: number, title: string, description: string) => {
+    if (expandedIdx === i) {
+      setExpandedIdx(null);
+      return;
+    }
+    setExpandedIdx(i);
+    if (detailMap[i]) return;
+    if (!online) {
+      setDetailMap((prev) => ({ ...prev, [i]: description || "Connect to the internet for deeper details." }));
+      return;
+    }
+    setLoadingIdx(i);
+    try {
+      const q = `${topic.t} — ${title}`;
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const text =
+        data?.summary ||
+        data?.answer ||
+        (Array.isArray(data?.lines) ? data.lines.join(" ") : "") ||
+        (Array.isArray(data?.m) ? data.m.map((x: any) => Array.isArray(x) ? x.join(": ") : x).join(" • ") : "") ||
+        description;
+      setDetailMap((prev) => ({ ...prev, [i]: text }));
+    } catch {
+      onExplore(`${topic.t} — ${title}`);
+    } finally {
+      setLoadingIdx(null);
+    }
+  };
   const [sharing, setSharing] = useState(false);
 
   const saved = isSaved(topic.id);
@@ -115,13 +148,33 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
         <h3>Know 3 More</h3>
         <div className="k3-list">
           {topic.m.map(([title, description], i) => (
-            <button key={title} className="k3" onClick={() => onExplore(`${topic.t} — ${title}`)}>
+            <div key={title} className="k3-item">
+              <button key={title} className="k3" onClick={() => handleKnowMoreClick(i, title, description)}>
               <span className="k3-num">{i + 1}</span>
               <span>
                 <strong>{title}</strong>
                 <small>{description}</small>
               </span>
             </button>
+              {expandedIdx === i && (
+                <div className="k3-detail">
+                  {loadingIdx === i ? (
+                    <span>Loading more info…</span>
+                  ) : (
+                    <>
+                      <p>{detailMap[i] || description}</p>
+                      <button
+                        type="button"
+                        className="k3-full-search"
+                        onClick={() => onExplore(`${topic.t} — ${title}`)}
+                      >
+                        Open full topic ↗
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
         </div>
       </section>

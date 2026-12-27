@@ -29,7 +29,7 @@ export async function onRequestPost(context) {
   }
 
   try {
-    // Mode 1: Image-to-Image (when the user uploads a photo)
+    // Mode 1: Image-to-Image via FLUX.2 [klein] 4B (requires multipart FormData)
     if (imageBase64) {
       const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
       const binaryString = atob(cleanBase64);
@@ -38,16 +38,35 @@ export async function onRequestPost(context) {
         imageBytes[i] = binaryString.charCodeAt(i);
       }
 
-      const result = await env.AI.run("@cf/runwayml/stable-diffusion-v1-5-img2img", {
-        prompt,
-        image: Array.from(imageBytes),
-        strength: 0.65,
-        guidance: 7.5
+      const form = new FormData();
+      form.append("prompt", prompt);
+      form.append("width", "512");
+      form.append("height", "512");
+      form.append("input_image_0", new Blob([imageBytes], { type: "image/jpeg" }), "input.jpg");
+
+      const formResponse = new Response(form);
+      const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+        multipart: {
+          body: formResponse.body,
+          contentType: formResponse.headers.get("content-type")
+        }
       });
+
+      if (result && result.image) {
+        const outStr = atob(result.image);
+        const outBytes = new Uint8Array(outStr.length);
+        for (let i = 0; i < outStr.length; i++) {
+          outBytes[i] = outStr.charCodeAt(i);
+        }
+        return new Response(outBytes, {
+          status: 200,
+          headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
+        });
+      }
 
       return new Response(result, {
         status: 200,
-        headers: { "Content-Type": "image/png", "Cache-Control": "no-store" }
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
       });
     }
 
