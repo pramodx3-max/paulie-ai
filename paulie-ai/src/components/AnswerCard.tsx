@@ -142,7 +142,22 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
             {online ? (
               <>
                 <div className="ai-grid">
-                  
+                  {[
+                    { name: 'ChatGPT', url: `https://chatgpt.com/?q=${encodeURIComponent(topic.t)}` },
+                    { name: 'Claude', url: `https://claude.ai/new?q=${encodeURIComponent(topic.t)}` },
+                    { name: 'Perplexity', url: `https://www.perplexity.ai/search?q=${encodeURIComponent(topic.t)}` },
+                    { name: 'Gemini', url: `https://gemini.google.com/app` }
+                  ].map((ai) => (
+                    <a
+                      key={ai.name}
+                      href={ai.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ai-btn"
+                    >
+                      {ai.name} ↗
+                    </a>
+                  ))}
                 </div>
                 <p className="foot-note">
                   These open the official external services in a new tab. PAULIE AI does not fetch or
