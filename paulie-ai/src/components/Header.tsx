@@ -26,13 +26,14 @@ export default function Header({ route }: { route: RouteName }) {
           <img
             className="brand-logo"
             src="/logo.png"
+            style={{ width: 64, height: 64, minWidth: 64, minHeight: 64, objectFit: "cover", clipPath: "polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)", background: "#ffffff", padding: 2, flexShrink: 0 }}
             alt="PAULIE AI"
             onError={() => setLogoFailed(true)}
           />
         )}
         <span className="brand-text">
           <strong>PAULIE AI</strong>
-          <small>Know 3 More. Even Offline.</small>
+          <small style={{ whiteSpace: "nowrap", display: "inline-block", overflow: "visible", paddingRight: 8 }}>Know 3 More. Even Offline.</small>
         </span>
       </a>
 

@@ -9,7 +9,7 @@ export interface GeminiResult {
 }
 
 /** Ask the Pages Function for a 3-line answer. Never called while offline. */
-export async function fetchGeminiTopic(query: string): Promise<GeminiResult> {
+export async function fetchGeminiTopic(query: string, documentText = ""): Promise<GeminiResult> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return { status: 'offline' };
   }
@@ -17,7 +17,7 @@ export async function fetchGeminiTopic(query: string): Promise<GeminiResult> {
     const res = await fetch('/api/search', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ query })
+      body: JSON.stringify({ query, documentText })
     });
 
     if (res.status === 501) {

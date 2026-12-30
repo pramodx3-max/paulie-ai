@@ -19,7 +19,23 @@ interface Props {
  */
 export default function AnswerCard({ topic, source, onExplore }: Props) {
   const { online, isSaved, toggleSave, toast } = useStore();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+
+  const __rawX = String(topic.x || "");
+  const __hasSvg = /<svg[\s\S]*?<\/svg>/i.test(__rawX);
+  const __isDoc = !__hasSvg && (__rawX.length > 350 || /^#+\s/m.test(__rawX) || /\|.+\|.+\|/.test(__rawX));
+  const __isRichContent = __hasSvg || __isDoc;
+  const __downloadWord = () => {
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${topic.t || "Paulie AI Document"}</title></head><body style="font-family:sans-serif;line-height:1.5;white-space:pre-wrap;">${__rawX.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</body></html>`;
+    const blob = new Blob([html], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = String(topic.t || "paulie-ai-document").replace(/[^a-z0-9]/gi, "_").toLowerCase() + ".doc";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const [showAI, setShowAI] = useState(false);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [loadingIdx, setLoadingIdx] = useState<number | null>(null);
@@ -123,10 +139,32 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
           </button>
         </div>
 
-        {expanded && (
+        {(expanded || __isRichContent) && (
           <div className="readmore">
             <h4>Detailed breakdown</h4>
-            <p>{topic.x}</p>
+            <p>{__hasSvg ? (
+                <div
+                  className="paulie-svg-wrap"
+                  style={{ width: "100%", overflowX: "auto", marginBottom: 12 }}
+                  dangerouslySetInnerHTML={{
+                    __html: __rawX.replace(/<script[\s\S]*?<\/script>/gi, "")
+                  }}
+                />
+              ) : (
+                <div>
+                  {__isDoc && (
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={__downloadWord}
+                      style={{ marginBottom: 10 }}
+                    >
+                      Download Word (.doc)
+                    </button>
+                  )}
+                  <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{topic.x}</div>
+                </div>
+              )}</p>
             {topic.s && topic.s.length > 0 && (
               <>
                 <h4 style={{ marginTop: 14 }}>Sources</h4>

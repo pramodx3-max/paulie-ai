@@ -4,6 +4,7 @@ import AnswerCard from '../components/AnswerCard';
 import { POPULAR, STARTERS } from '../data/knowledge';
 import { getTopic, putTopic, searchTopics } from '../lib/db';
 import { fetchGeminiTopic } from '../lib/api';
+import { extractTextFromFile } from '../utils/parseUploadedFile';
 import { useStore } from '../lib/store';
 import type { Topic } from '../types';
 
@@ -17,6 +18,9 @@ type Notice =
 export default function Home({ initialTopicId }: { initialTopicId?: string }) {
   const { history, ready, addHistory, toast } = useStore();
   const [query, setQuery] = useState('');
+  const [docName, setDocName] = useState("");
+  const [docText, setDocText] = useState("");
+  const [docLoading, setDocLoading] = useState(false);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [source, setSource] = useState<'library' | 'gemini'>('library');
   const [notice, setNotice] = useState<Notice>(null);
@@ -67,7 +71,7 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
 
         /* 1. Online: always fetch fresh live answer from /api/search first */
         if (navigator.onLine) {
-          const result = await fetchGeminiTopic(q);
+          const result = await fetchGeminiTopic(q, docText);
           if (result.status === 'ok' && result.topic) {
             await putTopic(result.topic);
             matchedId = result.topic.id;
@@ -124,6 +128,42 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
         <p>One search. Three lines. Three more discoveries.</p>
       </section>
 
+      {/* File Upload */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+        <label className="pill" style={{ cursor: "pointer", background: "#ffffff", color: "#1f2937" }}>
+          <input
+            type="file"
+            accept=".txt,.md,.csv,.json,.docx,.pdf"
+            style={{ display: "none" }}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setDocLoading(true);
+              try {
+                const text = await extractTextFromFile(file);
+                setDocName(file.name);
+                setDocText(text);
+              } catch (err) {
+                alert("Could not read file: " + (err instanceof Error ? err.message : String(err)));
+              } finally {
+                setDocLoading(false);
+                e.target.value = "";
+              }
+            }}
+          />
+          {docLoading ? "Reading file..." : docName ? `Attached: ${docName}` : "Attach file (.docx / .pdf / .txt)"}
+        </label>
+        {docName && (
+          <button
+            type="button"
+            className="pill"
+            onClick={() => { setDocName(""); setDocText(""); }}
+            style={{ background: "#ffffff", color: "#1f2937" }}
+          >
+            Remove
+          </button>
+        )}
+      </div>
       <SearchBar value={query} onChange={setQuery} onSubmit={(q) => void runSearch(q)} onClear={clear} />
       <p className="hint">
         {ready ? 'Offline library ready · answers are never invented' : 'Preparing your offline library…'}

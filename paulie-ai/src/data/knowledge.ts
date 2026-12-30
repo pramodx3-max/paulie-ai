@@ -16,6 +16,7 @@ export const EXTENDED_TOPICS: Topic[] = [
 export const CATEGORIES: string[] = [...new Set(SEED_TOPICS.map((t) => t.c))];
 
 export const POPULAR: string[] = [
+  "Blood pressure",
   'REST APIs',
   'STAR Method',
   'Artificial Intelligence',
