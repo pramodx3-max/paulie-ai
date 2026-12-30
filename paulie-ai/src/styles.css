@@ -1545,3 +1545,27 @@ img[src*="logo.png"] {
   object-fit: cover !important;
   aspect-ratio: 1 / 1 !important;
 }
+
+/* === Remove octagon clip-path on left sidebar logo and make circular === */
+aside *,
+.sidebar *,
+.brand *,
+.brand-logo,
+.brand-mark,
+.logo-wrap,
+.side-nav * {
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+}
+
+aside img[src*="logo"],
+.sidebar img[src*="logo"],
+.brand img,
+.brand-logo,
+.brand-mark,
+.logo-wrap {
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  aspect-ratio: 1 / 1 !important;
+  overflow: hidden !important;
+}
