@@ -1497,3 +1497,38 @@ aside,
     text-align: center !important;
   }
 }
+
+/* === Fix clipped "e" in left sidebar tagline === */
+aside,
+nav,
+.sidebar,
+.side-nav,
+.left-nav,
+.brand,
+.brand-text,
+.brand-copy {
+  overflow: visible !important;
+}
+
+aside,
+.sidebar,
+.side-nav,
+.left-nav {
+  width: 260px !important;
+  min-width: 260px !important;
+}
+
+.brand p,
+.brand small,
+.brand span,
+.brand-sub,
+.sidebar-sub,
+aside p,
+aside small {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  padding-right: 6px !important;
+}
