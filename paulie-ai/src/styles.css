@@ -1382,3 +1382,60 @@ header,
   color: #1d4ed8 !important;
   background: #f0f9ff !important;
 }
+
+/* === Mascot Next to Tagline (Centered Row) === */
+.hero-brand-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 16px !important;
+  margin: 0 auto 12px !important;
+  text-align: left !important;
+}
+
+.hero-mascot-inline {
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  box-shadow: 0 0 0 4px #ffffff, 0 8px 20px rgba(56, 189, 248, 0.25) !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+}
+
+.hero-brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+}
+
+.hero-brand-text h1 {
+  margin: 0 !important;
+  line-height: 1.05 !important;
+  text-align: left !important;
+}
+
+.hero-brand-text h1 span {
+  color: #0284c7 !important;
+}
+
+.hero-brand-text p {
+  margin: 4px 0 0 !important;
+  text-align: left !important;
+}
+
+/* Keep the row stacked cleanly on very narrow phones */
+@media (max-width: 420px) {
+  .hero-brand-row {
+    flex-direction: column !important;
+    text-align: center !important;
+  }
+  .hero-brand-text,
+  .hero-brand-text h1,
+  .hero-brand-text p {
+    align-items: center !important;
+    text-align: center !important;
+  }
+}
