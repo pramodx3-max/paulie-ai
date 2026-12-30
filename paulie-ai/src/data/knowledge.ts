@@ -21,7 +21,8 @@ export const POPULAR: string[] = [
   'STAR Method',
   'Artificial Intelligence',
   'Cloud Computing',
-  'Dog Nutrition Basics'
+  'Dog Nutrition Basics',
+  "Human heart",
 ];
 
 /** Starter pills under the search bar. */
