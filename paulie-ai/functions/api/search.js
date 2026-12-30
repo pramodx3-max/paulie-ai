@@ -1,3 +1,28 @@
+
+/* Paulie AI Smart Output Mode */
+function detectOutputMode(query = "") {
+  const q = String(query || "").toLowerCase();
+  if (/\b(word\s*doc|docx|document|report|essay|proposal|resume|cv|letter|full\s*format|complete\s*format)\b/.test(q)) {
+    return "document";
+  }
+  if (/\b(graph|chart|plot|bar\s*chart|line\s*chart|pie\s*chart|histogram|diagram|flowchart|pictorial|graphical|visual)\b/.test(q)) {
+    return "visual";
+  }
+  return "summary";
+}
+
+function buildSmartSystemInstruction(query) {
+  const mode = detectOutputMode(query);
+  if (mode === "document") {
+    return "You are Paulie AI. The user requested a complete document. Do NOT limit your answer to 3 lines. Provide the FULL, complete, publication-ready document in clean Markdown with headings (#, ##), bold labels, bullet points, and tables where appropriate. Never truncate or use placeholders.";
+  }
+  if (mode === "visual") {
+    return "You are Paulie AI. The user requested a graph, chart, diagram, or pictorial visual. Do NOT limit your answer to 3 lines. Return: 1) A clean, valid, responsive inline <svg viewBox=\"0 0 600 360\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> graphic with labeled axes, legend, clear colors, and readable text. 2) A Markdown data table showing the underlying numbers or structure. 3) A short explanation below the chart.";
+  }
+  return "You are Paulie AI (\"Know 3 More. Even Offline.\"). Give a crisp 3-line answer followed by 3 key extra insights.";
+}
+/* End Paulie AI Smart Output Mode */
+
 /**
  * PAULIE AI — Cloudflare Pages Function
  * POST /api/search  { query: string }  ->  { topic, source: 'gemini' }
@@ -142,6 +167,8 @@ async function getLiveContext(query, env) {
 }
 
 function buildPrompt(query, extraContext = "") {
+  const __smartInstruction = buildSmartSystemInstruction(typeof query !== "undefined" ? query : "");
+
   const todayStr = new Date().toISOString().slice(0, 10);
   return `TODAY IS ${todayStr}.
 You are Paulie AI, a fast reasoning search engine covering news, current affairs, finance, sports, movies, tech, and general knowledge.
@@ -157,10 +184,16 @@ Before filling the JSON, THINK step by step silently:
    - For finance, news, and current affairs, ignore stale headlines when newer facts apply, and never present past figures or completed events as current or upcoming.
    - If no future event is confirmed yet, say so clearly and briefly summarize the most recent completed event instead.
 
-Output rules:
+` + (typeof detectOutputMode === "function" && detectOutputMode(query) === "document"
+? `Output rules (FULL DOCUMENT MODE):
+- Return valid JSON matching the schema: title, category, answer_lines (3 crisp executive summary lines), know_more (3 key section takeaways), read_more (the COMPLETE, full-length, publication-ready document in clean Markdown with # headings, ## subheadings, bullet lists, tables, and full paragraphs—do NOT truncate or compress to 1 paragraph).`
+: typeof detectOutputMode === "function" && detectOutputMode(query) === "visual"
+? `Output rules (VISUAL / GRAPH MODE):
+- Return valid JSON matching the schema: title, category, answer_lines (3 crisp insights from the chart/diagram), know_more (3 key data points or takeaways), read_more (a clean, valid inline <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">...</svg> chart or diagram with labeled axes, legend, and readable text, followed by a Markdown data table and short explanation).`
+: `Output rules:
 - Give a direct, precise 3-line answer immediately. No textbook filler or generic definitions.
 - If LIVE WEATHER DATA is provided below, put Day 1, Day 2, and Day 3 forecasts directly in the 3 answer_lines using exact numbers.
-- Return valid JSON matching the schema: title, category, answer_lines (exactly 3 crisp factual lines), know_more (3 short follow-up facts), read_more (1 short paragraph).` + extraContext + `
+- Return valid JSON matching the schema: title, category, answer_lines (exactly 3 crisp factual lines), know_more (3 short follow-up facts), read_more (1 short paragraph).`) + extraContext + `
 User query: "${query}"`;
 }
 
@@ -318,7 +351,7 @@ export async function onRequestPost(context) {
   const lines = Array.isArray(parsed.answer_lines) ? parsed.answer_lines.filter(Boolean) : [];
   const more = Array.isArray(parsed.know_more) ? parsed.know_more.filter((m) => m && m.title) : [];
 
-  if (lines.length !== 3 || more.length !== 3 || !parsed.read_more) {
+  if (lines.length < 1 || more.length < 1 || !parsed.read_more) {
     return json(
       { error: 'invalid_shape', message: 'Gemini did not return exactly 3 lines and 3 insights.' },
       502
