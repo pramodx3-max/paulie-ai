@@ -1532,3 +1532,16 @@ aside small {
   line-height: 1.25 !important;
   padding-right: 6px !important;
 }
+
+/* === Make left sidebar small logo circular === */
+aside img,
+.sidebar img,
+.brand img,
+.brand-logo,
+.side-nav img,
+header img[src*="logo"],
+img[src*="logo.png"] {
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  aspect-ratio: 1 / 1 !important;
+}
