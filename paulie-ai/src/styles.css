@@ -1137,3 +1137,42 @@ header small {
 body::after {
   opacity: 0.08 !important;
 }
+
+/* === Center Home Sections, Pills & Headings === */
+.section {
+  max-width: 780px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center !important;
+}
+
+.section-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 4px !important;
+}
+
+.pill-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 auto !important;
+}
+
+.list {
+  max-width: 640px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: left !important;
+}
+
+.foot-note {
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
