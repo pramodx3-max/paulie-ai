@@ -120,11 +120,14 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
   return (
     <>
       <section className="hero">
-        <h1>
-          Know <em>3 More.</em>
-          <br />
-          Even Offline.
-        </h1>
+        <div className="hero-title-row">
+          <img src="/logo.png" alt="Paulie AI mascot" className="hero-title-mascot" />
+          <h1>
+            Know <em>3 More.</em>
+            <br />
+            Even Offline.
+          </h1>
+        </div>
         <p>One search. Three lines. Three more discoveries.</p>
       </section>
 
