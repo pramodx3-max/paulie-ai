@@ -1215,3 +1215,170 @@ body::after {
   margin-left: auto !important;
   margin-right: auto !important;
 }
+
+/* === Exact Screenshot Design System === */
+body {
+  background: radial-gradient(circle at 50% 0%, #eef6ff 0%, #f8fbff 42%, #ffffff 100%) !important;
+  color: #0f172a !important;
+}
+
+/* Soften the full-page watermark so the sky-white hero stays crisp */
+body::after {
+  opacity: 0.06 !important;
+}
+
+/* Top navbar: clean white bar with subtle divider */
+header,
+.header,
+.topbar {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(10px) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+}
+
+/* Centered hero spacing */
+.hero {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  max-width: 780px !important;
+  margin: 0 auto !important;
+  padding: 56px 20px 20px !important;
+  gap: 12px !important;
+}
+
+/* Circular mascot with soft blue glow */
+.hero img[src*="logo"],
+.hero-logo,
+.mascot-logo {
+  width: 112px !important;
+  height: 112px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  box-shadow: 0 0 0 6px #ffffff, 0 12px 32px rgba(56, 189, 248, 0.25) !important;
+  margin: 0 auto 8px !important;
+}
+
+/* Bold PAULIE wordmark */
+.hero h1,
+.hero-title {
+  font-size: clamp(2.2rem, 5vw, 3.1rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: #0f172a !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+}
+
+/* Tagline */
+.hero p,
+.hero-subtitle,
+.tagline {
+  font-size: 1.05rem !important;
+  color: #334155 !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+}
+
+/* Big rounded pill search bar with soft elevation */
+.hero form,
+.search-wrap,
+.search-bar,
+.search-form {
+  width: 100% !important;
+  max-width: 680px !important;
+  margin: 14px auto 4px !important;
+  padding: 6px 6px 6px 18px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.hero form input,
+.search-wrap input,
+.search-bar input,
+.search-form input {
+  flex: 1 !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 1rem !important;
+  color: #0f172a !important;
+}
+
+/* Solid blue "Search →" pill button */
+.hero form button[type="submit"],
+.search-wrap button[type="submit"],
+.search-bar button[type="submit"],
+.search-form button[type="submit"] {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 12px 24px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+  cursor: pointer !important;
+}
+
+/* Soft hint line below search bar */
+.hint {
+  font-size: 0.9rem !important;
+  color: #64748b !important;
+  text-align: center !important;
+  margin: 6px auto 16px !important;
+}
+
+/* Centered Popular Topics pills */
+.section {
+  max-width: 780px !important;
+  margin: 12px auto 0 !important;
+  text-align: center !important;
+}
+
+.section-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  margin-bottom: 10px !important;
+}
+
+.section-head h3 {
+  font-size: 0.78rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  color: #64748b !important;
+  font-weight: 700 !important;
+}
+
+.pill-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 10px !important;
+}
+
+.pill {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 999px !important;
+  padding: 8px 18px !important;
+  font-size: 0.9rem !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03) !important;
+}
+
+.pill:hover {
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  background: #f0f9ff !important;
+}
