@@ -1176,3 +1176,42 @@ body::after {
   margin-left: auto !important;
   margin-right: auto !important;
 }
+
+/* === Force-Center .hero and all direct children === */
+.hero {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  max-width: 780px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 40px 20px 16px !important;
+}
+
+.hero > * {
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center !important;
+}
+
+.hero form,
+.hero .search,
+.hero .search-row,
+.hero .search-box {
+  width: 100% !important;
+  max-width: 640px !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.hint {
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
