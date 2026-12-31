@@ -210,7 +210,10 @@ const LANG_NAMES = {
   it: "Italian",
   pt: "Portuguese",
   es: "Spanish",
-  da: "Danish"
+  da: "Danish",
+  ja: "Japanese",
+  ko: "Korean",
+  th: "Thai"
 };
 function buildPrompt(query, extraContext = "", lang = "en") {
   const langName = LANG_NAMES[lang] || "English";

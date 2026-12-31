@@ -1,4 +1,4 @@
-export type LangCode = "en" | "de" | "fr" | "it" | "pt" | "es" | "da";
+export type LangCode = "en" | "de" | "fr" | "it" | "pt" | "es" | "da" | "ja" | "ko" | "th";
 
 export const LANGUAGES: { code: LangCode; label: string; wiki: string; hl: string; gl: string }[] = [
   { code: "en", label: "English", wiki: "en", hl: "en", gl: "us" },
@@ -7,7 +7,10 @@ export const LANGUAGES: { code: LangCode; label: string; wiki: string; hl: strin
   { code: "it", label: "Italiano", wiki: "it", hl: "it", gl: "it" },
   { code: "pt", label: "Português", wiki: "pt", hl: "pt", gl: "br" },
   { code: "es", label: "Español", wiki: "es", hl: "es", gl: "es" },
-  { code: "da", label: "Dansk", wiki: "da", hl: "da", gl: "dk" }
+  { code: "da", label: "Dansk", wiki: "da", hl: "da", gl: "dk" },
+  { code: "ja", label: "日本語", wiki: "ja", hl: "ja", gl: "jp" },
+  { code: "ko", label: "한국어", wiki: "ko", hl: "ko", gl: "kr" },
+  { code: "th", label: "ไทย", wiki: "th", hl: "th", gl: "th" }
 ];
 
 export const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
@@ -80,5 +83,35 @@ export const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
     offlineReady: "Klar offline",
     generateImage: "Generer billeder",
     settings: "Indstillinger"
+  },
+  ja: {
+    searchPlaceholder: "何でも聞いてください...",
+    searchButton: "検索",
+    searching: "検索中...",
+    know3More: "さらに3つ知る",
+    recentSearches: "最近の検索",
+    offlineReady: "オフライン対応",
+    generateImage: "画像を生成",
+    settings: "設定"
+  },
+  ko: {
+    searchPlaceholder: "무엇이든 물어보세요...",
+    searchButton: "검색",
+    searching: "검색 중...",
+    know3More: "3가지 더 알아보기",
+    recentSearches: "최근 검색",
+    offlineReady: "오프라인 준비 완료",
+    generateImage: "이미지 생성",
+    settings: "설정"
+  },
+  th: {
+    searchPlaceholder: "ถามอะไรก็ได้...",
+    searchButton: "ค้นหา",
+    searching: "กำลังค้นหา...",
+    know3More: "รู้อีก 3 อย่าง",
+    recentSearches: "การค้นหาล่าสุด",
+    offlineReady: "พร้อมใช้งานออฟไลน์",
+    generateImage: "สร้างรูปภาพ",
+    settings: "การตั้งค่า"
   }
 };
