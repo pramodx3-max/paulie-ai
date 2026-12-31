@@ -66,7 +66,7 @@ function buildSmartSystemInstruction(query) {
  * (Settings -> Environment variables -> GEMINI_API_KEY). It is never sent to the browser.
  */
 
-const DEFAULT_MODEL = 'gemini-2.0-flash';
+const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
 const MAX_QUERY = 300;
 
 const json = (body, status = 200) =>
@@ -137,6 +137,7 @@ async function getLiveContext(query, env) {
   if (env && env.SERPER_API_KEY) {
     try {
       const r = await fetch("https://google.serper.dev/search", {
+        signal: AbortSignal.timeout(1200),
         method: "POST",
         headers: {
           "X-API-KEY": env.SERPER_API_KEY,
@@ -170,7 +171,7 @@ async function getLiveContext(query, env) {
 
   // 1. DuckDuckGo Instant Answer API (free, no key)
   try {
-    const ddgRes = await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded);
+    const ddgRes = await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded, { signal: AbortSignal.timeout(900) });
     if (ddgRes.ok) {
       const ddg = await ddgRes.json();
       if (ddg.AbstractText) {
@@ -188,7 +189,7 @@ async function getLiveContext(query, env) {
     const wikiTitle = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
     const wRes = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + wikiTitle, {
       headers: {
-      signal: AbortSignal.timeout(1500), "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
+      signal: AbortSignal.timeout(900), "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
     });
     if (wRes.ok) {
       const w = await wRes.json();
