@@ -171,8 +171,8 @@ async function getLiveContext(query, env) {
 
   // 1. DuckDuckGo Instant Answer API (free, no key)
   try {
-    const ddgRes = await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded, { signal: AbortSignal.timeout(900) });
-    if (ddgRes.ok) {
+    const ddgRes = serperBlock ? null : await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded, { signal: AbortSignal.timeout(900) });
+    if (ddgRes && ddgRes.ok) {
       const ddg = await ddgRes.json();
       if (ddg.AbstractText) {
         chunks.push("DuckDuckGo Summary (" + (ddg.AbstractSource || "web") + "): " + ddg.AbstractText);
@@ -187,11 +187,11 @@ async function getLiveContext(query, env) {
   // 2. Wikipedia REST Summary API (free, no key)
   try {
     const wikiTitle = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
-    const wRes = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + wikiTitle, {
+    const wRes = serperBlock ? null : await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + wikiTitle, {
       headers: {
       signal: AbortSignal.timeout(900), "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
     });
-    if (wRes.ok) {
+    if (wRes && wRes.ok) {
       const w = await wRes.json();
       if (w.extract && w.type !== "disambiguation") {
         chunks.push("Wikipedia (" + w.title + "): " + w.extract);
