@@ -318,7 +318,7 @@ export async function onRequestPost(context) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const payload = {
-    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env), (body.lang || url.searchParams.get("lang") || "en").toLowerCase()) }] }],
+    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env), ((typeof body !== "undefined" && body?.lang) || new URL(context.request.url).searchParams.get("lang") || "en").toLowerCase()) }] }],
     generationConfig: {
       temperature: 0.4,
       maxOutputTokens: 1200,
