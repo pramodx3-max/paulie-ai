@@ -1585,3 +1585,32 @@ aside img[src*="logo"],
 .radio-panel {
   z-index: 60 !important;
 }
+
+/* Clean Focus Radio layout: use sidebar icon on desktop, bottom-right on mobile */
+.radio-panel {
+  position: fixed !important;
+  left: auto !important;
+  right: 20px !important;
+  bottom: 20px !important;
+  transform: none !important;
+  margin: 0 !important;
+  z-index: 60 !important;
+}
+
+@media (min-width: 769px) {
+  .radio-fab {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .radio-fab {
+    position: fixed !important;
+    left: auto !important;
+    right: 16px !important;
+    bottom: 16px !important;
+    transform: none !important;
+    margin: 0 !important;
+    z-index: 50 !important;
+  }
+}
