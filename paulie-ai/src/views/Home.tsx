@@ -86,7 +86,8 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
         }
 
         /* 2. Offline (or live fallback): check local IndexedDB library */
-        const hits = await searchTopics(q);
+        const activeLang = (localStorage.getItem("paulie_lang") || "en").toLowerCase();
+        const hits = activeLang === "en" ? await searchTopics(q) : [];
         if (hits.length > 0) {
           matchedId = hits[0].topic.id;
           setTopic(hits[0].topic);
