@@ -122,7 +122,8 @@ async function getLiveContext(query, env) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+        generationConfig: { temperature: 0.4, maxOutputTokens: 700,
+      thinkingConfig: { thinkingBudget: 0 } }
       })
     });
     const gData = await gRes.json();
@@ -335,7 +336,7 @@ export async function onRequestPost(context) {
   }
 
   if (!upstream.ok && (upstream.status === 503 || upstream.status === 429)) {
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 250));
     try {
       upstream = await fetch(endpoint, {
         method: "POST",
