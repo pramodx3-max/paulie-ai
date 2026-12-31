@@ -1,3 +1,4 @@
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useEffect, useState } from 'react';
 import { checkGemini, type GeminiHealth } from '../lib/api';
 import { allTopics } from '../lib/db';
@@ -77,9 +78,9 @@ export default function Settings() {
         <div className="setting">
           <div>
             <strong>Language</strong>
-            <small>Phase 1 ships in English. Additional languages are planned for Phase 3.</small>
+            <small>Choose your preferred language for live AI answers.</small>
           </div>
-          <span className="tag">English</span>
+          <span className="tag"><LanguageSwitcher inline /></span>
         </div>
       </div>
 

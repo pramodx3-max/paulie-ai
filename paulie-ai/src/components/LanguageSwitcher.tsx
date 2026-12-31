@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { LANGUAGES, LangCode } from "../lib/i18n";
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ inline = false }: { inline?: boolean }) {
   const [lang, setLang] = useState<LangCode>(() => {
     const saved = localStorage.getItem("paulie_lang") as LangCode | null;
     return saved && LANGUAGES.some((l) => l.code === saved) ? saved : "en";
@@ -18,10 +18,7 @@ export default function LanguageSwitcher() {
       value={lang}
       onChange={(e) => setLang(e.target.value as LangCode)}
       style={{
-        position: "fixed",
-        top: "12px",
-        right: "12px",
-        zIndex: 9999,
+        ...(inline ? {} : { position: "fixed", top: "12px", right: "12px", zIndex: 9999 }),
         padding: "6px 10px",
         borderRadius: "999px",
         border: "1px solid rgba(128,128,128,0.3)",
