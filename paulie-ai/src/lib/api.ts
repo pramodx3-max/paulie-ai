@@ -14,13 +14,11 @@ export async function fetchGeminiTopic(query: string, documentText = ""): Promis
     return { status: 'offline' };
   }
   try {
-    const res = documentText
-      ? await fetch('/api/search', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ query, documentText })
-        })
-      : await fetch('/api/search?q=' + encodeURIComponent(query));
+    const res = await fetch('/api/search', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query, documentText })
+    });
 
     if (res.status === 501) {
       const data = (await res.json().catch(() => ({}))) as { message?: string };
