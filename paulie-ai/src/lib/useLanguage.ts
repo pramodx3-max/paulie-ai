@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { translations, type LangCode } from './i18n';
+import { TRANSLATIONS, type LangCode } from './i18n';
 
 const STORAGE_KEY = 'paulie_lang';
 const LANG_EVENT = 'paulie:langchange';
 
-export function setAppLanguage(lang: LangCode) {
-  localStorage.setItem(STORAGE_KEY, lang);
+export function setAppLanguage(lang: LangCode, persist = true) {
+  if (persist) {
+    localStorage.setItem(STORAGE_KEY, lang);
+  }
   document.documentElement.lang = lang;
   window.dispatchEvent(new CustomEvent(LANG_EVENT, { detail: lang }));
 }
@@ -25,9 +27,9 @@ export function useLanguage() {
     return () => window.removeEventListener(LANG_EVENT, onLangChange);
   }, [lang]);
 
-  const setLang = (next: LangCode) => setAppLanguage(next);
-  const t = (key: keyof (typeof translations)['en']) =>
-    translations[lang]?.[key] ?? translations.en[key] ?? key;
+  const setLang = (next: LangCode, persist = true) => setAppLanguage(next, persist);
+  const t = (key: keyof (typeof TRANSLATIONS)['en']) =>
+    TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
 
-  return { lang, setLang, t };
+  return { lang, setLang, setLanguage: setLang, t };
 }
