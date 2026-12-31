@@ -35,7 +35,12 @@ export async function onRequestPost({ request, env }) {
     }
 
     const data = await serperRes.json();
+    const blocked = ["reuters", "gettyimages", "shutterstock", "alamy", "apnews", "istockphoto", "123rf", "depositphotos", "dreamstime"];
     const candidates = (data.images || [])
+      .filter((img) => {
+        const check = ((img.imageUrl || "") + " " + (img.source || "") + " " + (img.title || "")).toLowerCase();
+        return !blocked.some((b) => check.includes(b));
+      })
       .flatMap((img) => [img.imageUrl, img.thumbnailUrl])
       .filter(Boolean);
 
