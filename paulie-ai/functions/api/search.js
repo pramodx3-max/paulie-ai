@@ -1,4 +1,38 @@
 
+function extractYouTubeId(text) {
+  const m = String(text || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  return m ? m[1] : null;
+}
+
+async function fetchYouTubeTranscript(videoId) {
+  try {
+    const pageRes = await fetch("https://www.youtube.com/watch?v=" + videoId, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; PaulieAI/1.0)" }
+    });
+    const html = await pageRes.text();
+    const captionMatch = html.match(/"captionTracks":(\[.*?\])/);
+    if (!captionMatch) return "";
+    const tracks = JSON.parse(captionMatch[1]);
+    const track = tracks.find(t => t.languageCode === "en") || tracks[0];
+    if (!track || !track.baseUrl) return "";
+    const xmlRes = await fetch(track.baseUrl);
+    const xml = await xmlRes.text();
+    return xml
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60000);
+  } catch {
+    return "";
+  }
+}
+
+
 /* Paulie AI Smart Output Mode */
 function detectOutputMode(query = "") {
   const q = String(query || "").toLowerCase();
@@ -152,7 +186,8 @@ async function getLiveContext(query, env) {
   try {
     const wikiTitle = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
     const wRes = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + wikiTitle, {
-      headers: { "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
+      headers: {
+      signal: AbortSignal.timeout(1500), "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
     });
     if (wRes.ok) {
       const w = await wRes.json();
@@ -194,7 +229,14 @@ Before filling the JSON, THINK step by step silently:
 - Give a direct, precise 3-line answer immediately. No textbook filler or generic definitions.
 - If LIVE WEATHER DATA is provided below, put Day 1, Day 2, and Day 3 forecasts directly in the 3 answer_lines using exact numbers.
 - Return valid JSON matching the schema: title, category, answer_lines (exactly 3 crisp factual lines), know_more (3 short follow-up facts), read_more (1 short paragraph).`) + extraContext + `
-User query: "${query}"`;
+` + (typeof documentText === "string" && documentText.trim()
+  ? `\n\nUPLOADED DOCUMENT MODE (Skim / Improve / Proofread):
+- The user attached a document below. Follow their exact instruction (skim, summarize, rewrite, improve, or correct mistakes).
+- Put 3 key findings or changes in answer_lines.
+- Put 3 quick tips or error categories in know_more.
+- Put the COMPLETE corrected/improved document (or full detailed summary) in read_more without truncating.
+\nUPLOADED DOCUMENT:\n"""\n${documentText.slice(0, 28000)}\n"""\n`
+  : "") + `\n` + "\n  // FULL_ANSWER_OVERRIDE\n  const __fullModeNote = \"\\n\\nCRITICAL OUTPUT RULE: Never restrict the full response to 3 lines. Put a quick 3-bullet TL;DR in answer_lines ONLY as a header preview, and put the COMPLETE, detailed, untruncated answer (full summary, document, rewrite, or explanation) in read_more.\";\n" + `User query: "${query}"`;
 }
 
 const RESPONSE_SCHEMA = {
@@ -266,7 +308,7 @@ export async function onRequestPost(context) {
     contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env)) }] }],
     generationConfig: {
       temperature: 0.4,
-      maxOutputTokens: 8192,
+      maxOutputTokens: 1200,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA
     },
@@ -370,5 +412,7 @@ export async function onRequestPost(context) {
     ts: Date.now()
   };
 
-  return json({ topic, source: 'gemini', model });
+  const res = json({ topic, source: 'gemini', model });
+  res.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+  return res;
 }
