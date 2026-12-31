@@ -55,7 +55,7 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
     setLoadingIdx(i);
     try {
       const q = `${topic.t} — ${title}`;
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(localStorage.getItem("paulie_lang") || "en")}`);
       const data = await res.json();
       const text =
         data?.summary ||

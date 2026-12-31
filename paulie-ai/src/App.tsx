@@ -1,3 +1,4 @@
+import LanguageSwitcher from "./components/LanguageSwitcher";
 import GenerateImage from "./pages/GenerateImage";
 
 import { useEffect, useState } from 'react';
@@ -72,6 +73,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <LanguageSwitcher />
       <Header route={name} />
       <main className="container" id="main">
         {view}

@@ -203,11 +203,22 @@ async function getLiveContext(query, env) {
   return "\nLIVE SEARCH CONTEXT (use these facts directly to answer the query; do not invent details):\n" + chunks.join("\n") + "\n";
 }
 
-function buildPrompt(query, extraContext = "") {
+const LANG_NAMES = {
+  en: "English",
+  de: "German",
+  fr: "French",
+  it: "Italian",
+  pt: "Portuguese",
+  es: "Spanish",
+  da: "Danish"
+};
+function buildPrompt(query, extraContext = "", lang = "en") {
+  const langName = LANG_NAMES[lang] || "English";
+  const langInstruction = lang !== "en" ? `\nIMPORTANT: Respond completely in ${langName}.\n` : "";
   const __smartInstruction = buildSmartSystemInstruction(typeof query !== "undefined" ? query : "");
 
   const todayStr = new Date().toISOString().slice(0, 10);
-  return `TODAY IS ${todayStr}.
+  return langInstruction + `TODAY IS ${todayStr}.
 You are Paulie AI, a fast reasoning search engine covering news, current affairs, finance, sports, movies, tech, and general knowledge.
 
 Before filling the JSON, THINK step by step silently:
@@ -307,7 +318,7 @@ export async function onRequestPost(context) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const payload = {
-    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env)) }] }],
+    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env), (body.lang || url.searchParams.get("lang") || "en").toLowerCase()) }] }],
     generationConfig: {
       temperature: 0.4,
       maxOutputTokens: 1200,
