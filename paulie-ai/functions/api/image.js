@@ -1,100 +1,69 @@
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
-  if (!env.AI) {
-    return new Response(
-      JSON.stringify({ error: "Workers AI binding (AI) is not configured yet in Cloudflare Pages." }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
-  }
-
-  let body;
+export async function onRequestPost({ request, env }) {
   try {
-    body = await request.json();
-  } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
+    const body = await request.json().catch(() => ({}));
+    const rawPrompt = (body.prompt || "").trim();
+    const query = rawPrompt.split(",")[0].trim() || rawPrompt;
 
-  const prompt = (body?.prompt || "").trim();
-  const imageBase64 = body?.image || null;
-
-  if (!prompt) {
-    return new Response(JSON.stringify({ error: "Prompt is required" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
-
-  try {
-    // Mode 1: Image-to-Image via FLUX.2 [klein] 4B (requires multipart FormData)
-    if (imageBase64) {
-      const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
-      const binaryString = atob(cleanBase64);
-      const imageBytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        imageBytes[i] = binaryString.charCodeAt(i);
-      }
-
-      const form = new FormData();
-      form.append("prompt", prompt);
-      form.append("width", "512");
-      form.append("height", "512");
-      form.append("input_image_0", new Blob([imageBytes], { type: "image/jpeg" }), "input.jpg");
-
-      const formResponse = new Response(form);
-      const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-        multipart: {
-          body: formResponse.body,
-          contentType: formResponse.headers.get("content-type")
-        }
-      });
-
-      if (result && result.image) {
-        const outStr = atob(result.image);
-        const outBytes = new Uint8Array(outStr.length);
-        for (let i = 0; i < outStr.length; i++) {
-          outBytes[i] = outStr.charCodeAt(i);
-        }
-        return new Response(outBytes, {
-          status: 200,
-          headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
-        });
-      }
-
-      return new Response(result, {
-        status: 200,
-        headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
+    if (!query) {
+      return new Response(JSON.stringify({ error: "Missing prompt" }), {
+        status: 400,
+        headers: { "content-type": "application/json" }
       });
     }
 
-    // Mode 2: Text-to-Image (default)
-    const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-      prompt
-    });
-
-    if (result && result.image) {
-      const binaryString = atob(result.image);
-      const bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-      }
-      return new Response(bytes, {
-        status: 200,
-        headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
+    if (!env.SERPER_API_KEY) {
+      return new Response(JSON.stringify({ error: "SERPER_API_KEY not configured" }), {
+        status: 500,
+        headers: { "content-type": "application/json" }
       });
     }
 
-    return new Response(result, {
-      status: 200,
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" }
+    const serperRes = await fetch("https://google.serper.dev/images", {
+      method: "POST",
+      headers: {
+        "X-API-KEY": env.SERPER_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ q: query, num: 5 })
+    });
+
+    if (!serperRes.ok) {
+      return new Response(JSON.stringify({ error: "Image search failed (" + serperRes.status + ")" }), {
+        status: serperRes.status,
+        headers: { "content-type": "application/json" }
+      });
+    }
+
+    const data = await serperRes.json();
+    const candidates = (data.images || [])
+      .flatMap((img) => [img.imageUrl, img.thumbnailUrl])
+      .filter(Boolean);
+
+    for (const url of candidates) {
+      try {
+        const imgRes = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+        const ct = imgRes.headers.get("content-type") || "";
+        if (imgRes.ok && ct.startsWith("image/")) {
+          const buf = await imgRes.arrayBuffer();
+          return new Response(buf, {
+            status: 200,
+            headers: {
+              "content-type": ct,
+              "cache-control": "public, max-age=3600"
+            }
+          });
+        }
+      } catch (_) {}
+    }
+
+    return new Response(JSON.stringify({ error: "No reachable image found" }), {
+      status: 404,
+      headers: { "content-type": "application/json" }
     });
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err?.message || "Image generation failed" }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ error: err?.message || "Image lookup failed" }), {
+      status: 500,
+      headers: { "content-type": "application/json" }
+    });
   }
 }
