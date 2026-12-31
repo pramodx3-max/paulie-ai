@@ -1,3 +1,4 @@
+import { useLanguage } from "../lib/useLanguage";
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import type { RouteName } from '../types';
@@ -12,6 +13,7 @@ const TABS: { name: RouteName; label: string; href: string }[] = [
 ];
 
 export default function Header({ route }: { route: RouteName }) {
+  const { t } = useLanguage();
   const { theme, toggleTheme, online } = useStore();
   const [logoFailed, setLogoFailed] = useState(false);
 
@@ -33,7 +35,7 @@ export default function Header({ route }: { route: RouteName }) {
         )}
         <span className="brand-text">
           <strong>PAULIE AI</strong>
-          <small style={{ whiteSpace: "nowrap", display: "inline-block", overflow: "visible", paddingRight: 8 }}>Know 3 More. Even Offline.</small>
+          <small style={{ whiteSpace: "nowrap", display: "inline-block", overflow: "visible", paddingRight: 8 }}>{t("know3More")}</small>
         </span>
       </a>
 
@@ -45,7 +47,7 @@ export default function Header({ route }: { route: RouteName }) {
             className={route === tab.name ? 'active' : ''}
             aria-current={route === tab.name ? 'page' : undefined}
           >
-            {tab.label}
+            {tab.name === "settings" ? t("settings") : tab.label}
           </a>
         ))}
       </nav>

@@ -275,7 +275,7 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
       {recent.length > 0 && (
         <section className="section">
           <div className="section-head">
-            <h3>Recent searches</h3>
+            <h3>{t("recentSearches")}</h3>
             <a href="#/history">See all</a>
           </div>
           <div className="list">
