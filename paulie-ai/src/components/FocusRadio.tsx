@@ -143,14 +143,14 @@ export default function FocusRadio() {
       <audio ref={audioRef} preload="none" />
 
       {!open && (
-        <button className="radio-fab" onClick={() => setOpen(true)} aria-label="Open Focus Radio">
+        <button className="radio-fab" style={{ display: "none" }} onClick={() => setOpen(true)} aria-label="Open Focus Radio">
           <span aria-hidden="true">🎧</span>
           <span>Focus Radio</span>
         </button>
       )}
 
       {open && (
-        <section className="radio-panel" aria-label="Focus Radio">
+        <section className="radio-panel" style={{ position: "fixed", left: "auto", right: "20px", bottom: "20px", transform: "none", margin: 0, zIndex: 60 }} aria-label="Focus Radio">
           <div className="radio-head">
             <strong>
               <span aria-hidden="true">🎧</span> Focus Radio
