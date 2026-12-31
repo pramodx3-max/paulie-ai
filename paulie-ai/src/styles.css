@@ -990,19 +990,19 @@ header button[aria-label="Focus Radio"] {
 /* 2. Center the bottom Focus Radio pill and panel cleanly */
 .radio-fab {
   position: fixed !important;
-  left: 50% !important;
-  right: auto !important;
+  left: auto !important;
+  right: 16px !important;
   bottom: 16px !important;
-  transform: translateX(-50%) !important;
+  transform: none !important;
   z-index: 50 !important;
 }
 
 .radio-panel {
   position: fixed !important;
-  left: 50% !important;
-  right: auto !important;
+  left: auto !important;
+  right: 16px !important;
   bottom: 20px !important;
-  transform: translateX(-50%) !important;
+  transform: none !important;
   z-index: 60 !important;
 }
 
