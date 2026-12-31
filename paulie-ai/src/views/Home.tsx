@@ -1,3 +1,4 @@
+import { useLanguage } from "../lib/useLanguage";
 import { useCallback, useEffect, useState } from 'react';
 import SearchBar from '../components/SearchBar';
 import AnswerCard from '../components/AnswerCard';
@@ -16,6 +17,7 @@ type Notice =
   | null;
 
 export default function Home({ initialTopicId }: { initialTopicId?: string }) {
+  const { t } = useLanguage();
   const { history, ready, addHistory, toast } = useStore();
   const [query, setQuery] = useState('');
   const [docName, setDocName] = useState("");
@@ -170,7 +172,7 @@ export default function Home({ initialTopicId }: { initialTopicId?: string }) {
       </div>
       <SearchBar value={query} onChange={setQuery} onSubmit={(q) => void runSearch(q)} onClear={clear} />
       <p className="hint">
-        {ready ? 'Offline library ready · answers are never invented' : 'Preparing your offline library…'}
+        {ready ? t("offlineReady") : 'Preparing your offline library…'}
       </p>
 
       {busy && <div className="notice info">Searching…</div>}
