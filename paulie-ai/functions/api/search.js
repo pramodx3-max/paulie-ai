@@ -215,12 +215,113 @@ const LANG_NAMES = {
   ko: "Korean",
   th: "Thai"
 };
+
+async function geocodePlace(place) {
+  const q = String(place || "").trim();
+  if (!q) return null;
+  try {
+    const res = await fetch(
+      "https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=" + encodeURIComponent(q),
+      { signal: AbortSignal.timeout(4500) }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.results && data.results[0] ? data.results[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchLiveGeoContext(query) {
+  const q = String(query || "").trim();
+  if (!q) return "";
+  const parts = [];
+
+  // 1. Live distance / route queries
+  const distMatch = q.match(/(?:distance|how far|drive|route|travel)\s+(?:from|between)\s+(.+?)\s+(?:to|and)\s+([^?.!]+)/i);
+  if (distMatch) {
+    const [a, b] = await Promise.all([geocodePlace(distMatch[1]), geocodePlace(distMatch[2])]);
+    if (a && b) {
+      let gotRoute = false;
+      try {
+        const r = await fetch(
+          `https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=false`,
+          { headers: { "User-Agent": "PaulieAI/1.0" }, signal: AbortSignal.timeout(5000) }
+        );
+        if (r.ok) {
+          const rd = await r.json();
+          const route = rd && rd.routes && rd.routes[0];
+          if (route) {
+            gotRoute = true;
+            const km = (route.distance / 1000).toFixed(1);
+            const mi = (route.distance / 1609.344).toFixed(1);
+            const hrs = Math.floor(route.duration / 3600);
+            const mins = Math.round((route.duration % 3600) / 60);
+            parts.push(`LIVE ROUTE DATA (exact OSRM): Driving distance from ${a.name} (${a.admin1 || a.country || ""}) to ${b.name} (${b.admin1 || b.country || ""}) is ${km} km (${mi} miles), est. driving time ${hrs}h ${mins}m.`);
+          }
+        } else {
+          parts.push(`LIVE ROUTE NOTE: OSRM returned HTTP ${r.status}.`);
+        }
+      } catch (e) {
+        parts.push(`LIVE ROUTE NOTE: OSRM unavailable (${e?.message || "timeout"}).`);
+      }
+
+      if (!gotRoute) {
+        const toRad = (d) => (d * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(b.latitude - a.latitude);
+        const dLon = toRad(b.longitude - a.longitude);
+        const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+        const airKm = (R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x))).toFixed(1);
+        const airMi = (Number(airKm) * 0.621371).toFixed(1);
+        parts.push(`LIVE ROUTE DATA (exact straight-line from Open-Meteo coords): ${a.name} to ${b.name} straight-line distance is ${airKm} km (${airMi} miles).`);
+      }
+    }
+  }
+
+  // 2. Universal live time for any city or suburb worldwide
+  const timeMatch = q.match(/(?:current|local|exact|live|what)?\s*time\s+(?:in|at|for)\s+([^?.!]+)|^([a-zA-Z\s,.-]+?)\s+time$/i);
+  if (timeMatch) {
+    const place = (timeMatch[1] || timeMatch[2] || "").replace(/\b(now|today|please|right now)\b/gi, "").trim();
+    if (place && place.length >= 2) {
+      const geo = await geocodePlace(place);
+      if (geo && geo.timezone) {
+        const formatted = new Date().toLocaleString("en-US", {
+          timeZone: geo.timezone,
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+          timeZoneName: "short",
+        });
+        parts.push(`EXACT LIVE LOCAL TIME (copy verbatim, do NOT recalculate): ${geo.name}, ${geo.admin1 ? geo.admin1 + ", " : ""}${geo.country || ""} (${geo.timezone}) is currently ${formatted}.`);
+      }
+    }
+  }
+
+  return parts.length ? "\n" + parts.join("\n") + "\n" : "";
+}
+
 function buildPrompt(query, extraContext = "", lang = "en") {
   const langName = LANG_NAMES[lang] || "English";
   const langInstruction = lang !== "en" ? `\nIMPORTANT: Respond completely in ${langName}.\n` : "";
   const __smartInstruction = buildSmartSystemInstruction(typeof query !== "undefined" ? query : "");
 
   const todayStr = new Date().toISOString().slice(0, 10);
+  const nowUtc = new Date().toISOString();
+  const chicagoTime = new Date().toLocaleString("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
   return langInstruction + `TODAY IS ${todayStr}.
 You are Paulie AI, a fast reasoning search engine covering news, current affairs, finance, sports, movies, tech, and general knowledge.
 
@@ -243,6 +344,8 @@ Before filling the JSON, THINK step by step silently:
 - Return valid JSON matching the schema: title, category, answer_lines (3 crisp insights from the chart/diagram), know_more (3 key data points or takeaways), read_more (a clean, valid inline <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">...</svg> chart or diagram with labeled axes, legend, and readable text, followed by a Markdown data table and short explanation).`
 : `Output rules:
 - Give a direct, precise 3-line answer immediately. No textbook filler or generic definitions.
+- LIVE CLOCK: Current UTC time is ${nowUtc}. Current Chicago time is ${chicagoTime}. When asked for the current time in Chicago or any other city/country, ALWAYS state the exact current time, date, and time zone computed from this UTC timestamp—do NOT give generic CST/CDT descriptions.
+- If EXACT LIVE LOCAL TIME or LIVE ROUTE DATA is provided below, copy those exact numbers, times, dates, distances, and durations verbatim in the first answer_lines—do NOT approximate or recalculate.
 - If LIVE WEATHER DATA is provided below, put Day 1, Day 2, and Day 3 forecasts directly in the 3 answer_lines using exact numbers.
 - Return valid JSON matching the schema: title, category, answer_lines (exactly 3 crisp factual lines), know_more (3 short follow-up facts), read_more (1 short paragraph).`) + extraContext + `
 ` + (typeof documentText === "string" && documentText.trim()
@@ -321,7 +424,7 @@ export async function onRequestPost(context) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const payload = {
-    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, await getLiveContext(query, env), ((typeof body !== "undefined" && body?.lang) || new URL(context.request.url).searchParams.get("lang") || "en").toLowerCase()) }] }],
+    contents: [{ role: 'user', parts: [{ text: buildPrompt(query, ((await fetchLiveGeoContext(query)) + (await getLiveContext(query, env))), ((typeof body !== "undefined" && body?.lang) || new URL(context.request.url).searchParams.get("lang") || "en").toLowerCase()) }] }],
     generationConfig: {
       temperature: 0.4,
       maxOutputTokens: 1200,
