@@ -133,17 +133,28 @@ async function getLiveContext(query, env) {
     });
   }
 
+  if (true) {
+    let espnTopic = null; try { espnTopic = await fetchEspnStandings(query); } catch (err) { return new Response(JSON.stringify({ source: "espn_error", error: String(err) }), { headers: { "Content-Type": "application/json" } }); }
+    if (espnTopic) {
+      return new Response(JSON.stringify({ topic: espnTopic, source: "espn" }), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store"
+        }
+      });
+    }
+  }
   let serperBlock = "";
   if (env && env.SERPER_API_KEY) {
     try {
       const r = await fetch("https://google.serper.dev/search", {
-        signal: AbortSignal.timeout(1200),
+        signal: AbortSignal.timeout(3500),
         method: "POST",
         headers: {
           "X-API-KEY": env.SERPER_API_KEY,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ q: query, num: 6 })
+        body: JSON.stringify({ q: isSportsTableQuery(query) ? query + " top 10 standings table" : query, num: 10 })
       });
       if (r.ok) {
         const d = await r.json();
@@ -305,6 +316,67 @@ async function fetchLiveGeoContext(query) {
   return parts.length ? "\n" + parts.join("\n") + "\n" : "";
 }
 
+
+const ESPN_LEAGUES = [
+  { match: /la\s*liga|laliga/i, slug: "esp.1", label: "La Liga" },
+  { match: /\bepl\b|premier\s*league/i, slug: "eng.1", label: "Premier League" },
+  { match: /\bucl\b|champions\s*league/i, slug: "uefa.champions", label: "UEFA Champions League" },
+  { match: /europa\s*league/i, slug: "uefa.europa", label: "UEFA Europa League" },
+  { match: /serie\s*a/i, slug: "ita.1", label: "Serie A" },
+  { match: /bundesliga/i, slug: "ger.1", label: "Bundesliga" },
+  { match: /ligue\s*1/i, slug: "fra.1", label: "Ligue 1" },
+];
+
+async function fetchEspnStandings(query) {
+  const q = query.toLowerCase();
+  const league =
+    (q.includes("la liga") || q.includes("laliga")) ? { slug: "esp.1", label: "La Liga" } :
+    (q.includes("premier league") || /\bepl\b/.test(q)) ? { slug: "eng.1", label: "Premier League" } :
+    (q.includes("champions league") || /\bucl\b/.test(q)) ? { slug: "uefa.champions", label: "UEFA Champions League" } :
+    q.includes("europa league") ? { slug: "uefa.europa", label: "UEFA Europa League" } :
+    q.includes("serie a") ? { slug: "ita.1", label: "Serie A" } :
+    q.includes("bundesliga") ? { slug: "ger.1", label: "Bundesliga" } :
+    q.includes("ligue 1") ? { slug: "fra.1", label: "Ligue 1" } :
+    (q.includes("denmark") || q.includes("danish") || q.includes("superliga")) ? { slug: "den.1", label: "Danish Superliga" } :
+    (q.includes("netherlands") || q.includes("nederland") || q.includes("dutch") || q.includes("eredivisie")) ? { slug: "ned.1", label: "Eredivisie" } :
+    (q.includes("japan") || q.includes("j1") || q.includes("j.league") || q.includes("j-league")) ? { slug: "jpn.1", label: "J1 League" } :
+    (q.includes("china") || q.includes("chinese")) ? { slug: "chn.1", label: "Chinese Super League" } :
+    null;
+  if (!league) return null;
+  const url = "https://site.web.api.espn.com/apis/v2/sports/soccer/" + league.slug + "/standings";
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error("ESPN HTTP " + resp.status);
+  const data = await resp.json();
+  const entries = data && data.children && data.children[0] && data.children[0].standings && data.children[0].standings.entries;
+  if (!Array.isArray(entries) || entries.length === 0) throw new Error("ESPN empty entries");
+  const getStat = (stats, name) => {
+    const found = (stats || []).find((st) => st.name === name);
+    return found && found.displayValue != null ? found.displayValue : "0";
+  };
+  const dateStr = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const lines = [
+    league.label + " Standings (" + dateStr + ")",
+    ...entries.slice(0, 10).map((entry, i) => {
+      const team = (entry.team && (entry.team.displayName || entry.team.name)) || "Unknown";
+      const st = entry.stats || [];
+      const rank = getStat(st, "rank") || String(i + 1);
+      const p = getStat(st, "gamesPlayed");
+      const w = getStat(st, "wins");
+      const d = getStat(st, "ties");
+      const l = getStat(st, "losses");
+      const gd = getStat(st, "pointDifferential");
+      const pts = getStat(st, "points");
+      return rank + ". " + team + " | P: " + p + " | W: " + w + " | D: " + d + " | L: " + l + " | GD: " + gd + " | Pts: " + pts;
+    })
+  ];
+  return { t: league.label + " Table", c: "Sports", a: lines, m: [] };
+}
+
+function isSportsTableQuery(query) {
+  return /\b(table|standings|points table|leaderboard|rankings?|classification|ladder)\b/i.test(String(query || "")) &&
+    /\b(epl|premier league|la\s?liga|serie a|bundesliga|ligue 1|uefa|ucl|champions league|europa|conference league|ipl|f1|formula\s?1|constructors|drivers|atp|wta|tennis|football|soccer|cricket|nba|nfl|table|standings|points|rankings?)\b/i.test(String(query || ""));
+}
+
 function buildPrompt(query, extraContext = "", lang = "en") {
   const langName = LANG_NAMES[lang] || "English";
   const langInstruction = lang !== "en" ? `\nIMPORTANT: Respond completely in ${langName}.\n` : "";
@@ -322,6 +394,10 @@ function buildPrompt(query, extraContext = "", lang = "en") {
     minute: "2-digit",
     timeZoneName: "short",
   });
+  const _sportsOverride = isSportsTableQuery(query)
+    ? `\n\nCRITICAL OVERRIDE — FULL SPORTS TABLE MODE:\nIgnore any earlier rule that says '3 lines' or 'brief summary' for answer_lines. The user asked for a FULL sports standings/points table.\nYou MUST return in answer_lines:\n- Line 1: The league/tournament, season, and as-of date.\n- Remaining lines: EVERY SINGLE row of the standings/points table (all 20 clubs for EPL/La Liga/Serie A, all 18 for Bundesliga/Ligue 1, all 10 for IPL, full F1 grid, full ATP/WTA top 20) as clean Markdown table rows with Pos, Team/Player, P, W, D, L, GD/NRR, Pts copied from the live search context. CRITICAL: Do NOT confuse Goal Difference (GD) with Points (Pts) — verify Points = (W * 3) + D for every single club. CRITICAL: Do NOT confuse Goal Difference (GD) with Points (Pts) — verify Points = (W * 3) + D for every single club.\n- NEVER write placeholder text like 'See the table below' or 'All 20 clubs ranked by position'.\n`
+    : '';
+
   return langInstruction + `TODAY IS ${todayStr}.
 You are Paulie AI, a fast reasoning search engine covering news, current affairs, finance, sports, movies, tech, and general knowledge.
 
@@ -338,7 +414,7 @@ Before filling the JSON, THINK step by step silently:
 
 ` + (typeof detectOutputMode === "function" && detectOutputMode(query) === "document"
 ? `Output rules (FULL DOCUMENT MODE):
-- Return valid JSON matching the schema: title, category, answer_lines (3 crisp executive summary lines), know_more (3 key section takeaways), read_more (the COMPLETE, full-length, publication-ready document in clean Markdown with # headings, ## subheadings, bullet lists, tables, and full paragraphs—do NOT truncate or compress to 1 paragraph).`
+- Return valid JSON matching the schema: title, category, answer_lines (${isSportsTableQuery(query) ? "EVERY single row of the standings table from live context" : "3 crisp executive summary lines"}), know_more (3 key section takeaways), read_more (the COMPLETE, full-length, publication-ready document in clean Markdown with # headings, ## subheadings, bullet lists, tables, and full paragraphs—do NOT truncate or compress to 1 paragraph).`
 : typeof detectOutputMode === "function" && detectOutputMode(query) === "visual"
 ? `Output rules (VISUAL / GRAPH MODE):
 - Return valid JSON matching the schema: title, category, answer_lines (3 crisp insights from the chart/diagram), know_more (3 key data points or takeaways), read_more (a clean, valid inline <svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">...</svg> chart or diagram with labeled axes, legend, and readable text, followed by a Markdown data table and short explanation).`
@@ -347,7 +423,7 @@ Before filling the JSON, THINK step by step silently:
 - LIVE CLOCK: Current UTC time is ${nowUtc}. Current Chicago time is ${chicagoTime}. When asked for the current time in Chicago or any other city/country, ALWAYS state the exact current time, date, and time zone computed from this UTC timestamp—do NOT give generic CST/CDT descriptions.
 - If EXACT LIVE LOCAL TIME or LIVE ROUTE DATA is provided below, copy those exact numbers, times, dates, distances, and durations verbatim in the first answer_lines—do NOT approximate or recalculate.
 - If LIVE WEATHER DATA is provided below, put Day 1, Day 2, and Day 3 forecasts directly in the 3 answer_lines using exact numbers.
-- Return valid JSON matching the schema: title, category, answer_lines (exactly 3 crisp factual lines), know_more (3 short follow-up facts), read_more (1 short paragraph).`) + extraContext + `
+- Return valid JSON matching the schema: title, category, answer_lines (${isSportsTableQuery(query) ? "EVERY single row of the standings table from live context — do NOT stop at 3 lines" : "exactly 3 crisp factual lines"}), know_more (3 short follow-up facts), read_more (1 short paragraph).`) + extraContext + `
 ` + (typeof documentText === "string" && documentText.trim()
   ? `\n\nUPLOADED DOCUMENT MODE (Skim / Improve / Proofread):
 - The user attached a document below. Follow their exact instruction (skim, summarize, rewrite, improve, or correct mistakes).
@@ -355,7 +431,7 @@ Before filling the JSON, THINK step by step silently:
 - Put 3 quick tips or error categories in know_more.
 - Put the COMPLETE corrected/improved document (or full detailed summary) in read_more without truncating.
 \nUPLOADED DOCUMENT:\n"""\n${documentText.slice(0, 28000)}\n"""\n`
-  : "") + `\n` + "\n  // FULL_ANSWER_OVERRIDE\n  const __fullModeNote = \"\\n\\nCRITICAL OUTPUT RULE: Never restrict the full response to 3 lines. Put a quick 3-bullet TL;DR in answer_lines ONLY as a header preview, and put the COMPLETE, detailed, untruncated answer (full summary, document, rewrite, or explanation) in read_more.\";\n" + `User query: "${query}"`;
+  : "") + "\n" + (isSportsTableQuery(query) ? "\n\nCRITICAL OUTPUT RULE (FULL SPORTS TABLE MODE): Put the league/season/as-of date on line 1 of answer_lines, followed by EVERY single team/driver/player row (all 20 clubs for EPL/La Liga/Serie A, all 18 for Bundesliga/Ligue 1, all 10 for IPL, full F1 grid, full ATP/WTA top 20) as clean Markdown rows with exact Pos, Team, P, W, D, L, GD/NRR, Pts from the live context. Do NOT put only 3 summary bullets in answer_lines." : "\n\nCRITICAL OUTPUT RULE: Put 3 concise bullets in answer_lines and the full detailed answer in read_more.") + "\n" + `User query: "${query}"`;
 }
 
 const RESPONSE_SCHEMA = {
@@ -367,7 +443,7 @@ const RESPONSE_SCHEMA = {
       type: 'ARRAY',
       items: { type: 'STRING' },
       minItems: 3,
-      maxItems: 3
+      maxItems: 45
     },
     know_more: {
       type: 'ARRAY',
@@ -427,7 +503,7 @@ export async function onRequestPost(context) {
     contents: [{ role: 'user', parts: [{ text: buildPrompt(query, ((await fetchLiveGeoContext(query)) + (await getLiveContext(query, env))), ((typeof body !== "undefined" && body?.lang) || new URL(context.request.url).searchParams.get("lang") || "en").toLowerCase()) }] }],
     generationConfig: {
       temperature: 0.4,
-      maxOutputTokens: 1200,
+      maxOutputTokens: isSportsTableQuery(query) ? 4096 : 1200,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA
     },
@@ -514,7 +590,7 @@ export async function onRequestPost(context) {
 
   if (lines.length < 1 || more.length < 1 || !parsed.read_more) {
     return json(
-      { error: 'invalid_shape', message: 'Gemini did not return exactly 3 lines and 3 insights.' },
+      { error: 'invalid_shape', message: 'Gemini did not return valid answer_lines and know_more items.' },
       502
     );
   }
@@ -524,7 +600,7 @@ export async function onRequestPost(context) {
     t: String(parsed.title || query).slice(0, 120),
     c: String(parsed.category || 'General').slice(0, 60),
     k: query.toLowerCase(),
-    a: lines.slice(0, 3).map((line) => String(line).trim()),
+    a: lines.slice(0, 45).map((line) => String(line).trim()),
     m: more.slice(0, 3).map((item) => [String(item.title).trim(), String(item.description || '').trim()]),
     x: String(parsed.read_more).trim(),
     origin: 'gemini',
@@ -532,6 +608,6 @@ export async function onRequestPost(context) {
   };
 
   const res = json({ topic, source: 'gemini', model });
-  res.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+  res.headers.set('Cache-Control', 'no-store');
   return res;
 }
