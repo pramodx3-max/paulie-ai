@@ -1,7 +1,7 @@
 import type { Topic } from '../types';
 
 const W = 1080;
-const H = 1350;
+let H = 1350;
 const PAD = 72;
 
 const FONT = 'Inter, "Segoe UI", Helvetica, Arial, sans-serif';
@@ -57,6 +57,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 export async function renderShareCard(topic: Topic): Promise<Blob | null> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
+  if (topic.a.length > 3) { H = Math.max(1350, 750 + topic.a.length * 115); }
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
