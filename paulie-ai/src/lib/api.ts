@@ -29,7 +29,7 @@ export async function fetchGeminiTopic(query: string, documentText = ""): Promis
     }
 
     const data = (await res.json()) as { topic?: Topic };
-    if (!data?.topic || !Array.isArray(data.topic.a) || data.topic.a.length !== 3) {
+    if (!data?.topic || !Array.isArray(data.topic.a) || data.topic.a.length < 3) {
       return { status: 'error', message: 'Malformed response from the answer service' };
     }
     return { status: 'ok', topic: data.topic };
