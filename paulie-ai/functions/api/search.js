@@ -607,6 +607,7 @@ export async function onRequestPost(context) {
     ts: Date.now()
   };
 
+  if (isSportsTableQuery(query) && Array.isArray(topic?.a) && topic.a.length > 11) { topic.a = topic.a.slice(0, 11); }
   const res = json({ topic, source: 'gemini', model });
   res.headers.set('Cache-Control', 'no-store');
   return res;
