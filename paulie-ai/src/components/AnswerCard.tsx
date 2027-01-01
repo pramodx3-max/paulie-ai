@@ -120,11 +120,22 @@ export default function AnswerCard({ topic, source, onExplore }: Props) {
 
         <h2>{topic.t}</h2>
 
-        <ol className="lines">
-          {topic.a.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
+        {topic.a.length > 3 && /^\d+\.\s/.test(topic.a[1] || "") ? (
+          <>
+            <p className="lines-header" style={{ opacity: 0.75, marginBottom: "0.5rem" }}>{topic.a[0]}</p>
+            <ol className="lines">
+              {topic.a.slice(1).map((line) => (
+                <li key={line}>{line.replace(/^\d+\.\s*/, "")}</li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <ol className="lines">
+            {topic.a.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+        )}
 
         <div className="actions">
           <button onClick={copy}>Copy</button>
