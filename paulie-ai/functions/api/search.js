@@ -182,7 +182,7 @@ async function getLiveContext(query, env) {
 
   // 1. DuckDuckGo Instant Answer API (free, no key)
   try {
-    const ddgRes = serperBlock ? null : await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded, { signal: AbortSignal.timeout(900) });
+    const ddgRes = serperBlock ? null : await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=" + encoded, { signal: AbortSignal.timeout(4000) });
     if (ddgRes && ddgRes.ok) {
       const ddg = await ddgRes.json();
       if (ddg.AbstractText) {
@@ -200,7 +200,7 @@ async function getLiveContext(query, env) {
     const wikiTitle = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
     const wRes = serperBlock ? null : await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + wikiTitle, {
       headers: {
-      signal: AbortSignal.timeout(900), "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
+      signal: AbortSignal.timeout(4000), "User-Agent": "PaulieAI/1.0 (https://paulie-ai.pages.dev)" }
     });
     if (wRes && wRes.ok) {
       const w = await wRes.json();
