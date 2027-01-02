@@ -154,11 +154,12 @@ async function getLiveContext(query, env) {
           "X-API-KEY": env.SERPER_API_KEY,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ q: isSportsTableQuery(query) ? query + " top 10 standings table" : query, num: 10 })
+        body: JSON.stringify({ q: isSportsTableQuery(query) ? query : query, num: 10 })
       });
       if (r.ok) {
         const d = await r.json();
         const parts = [];
+        if (d.sportsResults) { parts.push("LIVE SPORTS STANDINGS: " + JSON.stringify(d.sportsResults)); }
         if (d.answerBox && (d.answerBox.answer || d.answerBox.snippet)) {
           parts.push("AnswerBox: " + (d.answerBox.answer || d.answerBox.snippet));
         }
